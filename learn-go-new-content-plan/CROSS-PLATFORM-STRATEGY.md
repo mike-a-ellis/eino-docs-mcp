@@ -1,7 +1,7 @@
 # Cross-Platform Content Strategy
 ## "Learn Go by Building AI Agents" -- 12-Week Series
 
-**Author Context:** Learning advanced Go patterns AND agentic LLM programming simultaneously, in public. Built eino-docs-mcp (live at eino-docs-mcp.fly.dev). Targeting Go developers who want to deepen their Go skills through AI agent projects.
+**Author Context:** Learning advanced Go patterns AND agentic LLM programming simultaneously, in public. Built eino-docs-mcp (live at eino-docs-mcp.fly.dev). Building weekly prototypes: Smart Commit Reviewer, Live Code Explainer, Production RAG Service, Multi-Agent Research Team.
 
 **Primary Thesis:** Agents are parallel systems. Go was built for parallelism. Learn both at once.
 
@@ -16,7 +16,7 @@
 #### Post Format
 
 - **Length:** 300-600 words. LinkedIn truncates at ~210 characters before "...see more," so the first two lines carry everything.
-- **Structure:** Hook (2 lines) -> Learning Context/Problem (2-3 paragraphs) -> Go Pattern Insight (the core value) -> Proof point (code snippet, data, or personal experience) -> CTA (one, clear)
+- **Structure:** Hook (2 lines) -> Learning Context/Problem (2-3 paragraphs) -> Go Pattern Insight (the core value) -> Proof point (code snippet from the week's prototype) -> CTA (one, clear)
 - **Visuals:** One code screenshot or architecture diagram per post. LinkedIn posts with images get 2x engagement over text-only. Use carbon.now.sh or ray.so for code screenshots (dark theme, Go syntax highlighting).
 - **Formatting:** Use line breaks aggressively. No paragraph should exceed 3 lines on mobile. Use Unicode bullets (--) instead of markdown bullets. Bold sparingly for emphasis.
 
@@ -31,39 +31,34 @@ Post once per week (Tuesday OR Thursday, not both). Consistency matters more tha
 
 **Never post:** Friday afternoon, weekends, or Monday before 10 AM.
 
-#### Hook Formulas for the Dual Learning Angle
+#### Hook Formulas for the Prototype-Driven Series
 
-Each hook must pass the "would I stop scrolling for this?" test. Five formulas reframed for learning/discovery:
+Each hook must pass the "would I stop scrolling for this?" test. Five formulas reframed for prototype building:
 
-**1. The Learning Discovery**
-> "I learned context.Context from HTTP servers.
-> Then I used it to stop an AI agent from burning $12 in tokens. Same pattern. Completely different power."
+**1. The Building Discovery**
+> "I built a commit reviewer in Go this week.
+> The first thing I learned: an AI agent is just a service with a slow dependency."
 
-> "I thought I understood Go interfaces.
-> Then Eino showed me what implicit satisfaction really unlocks."
+> "I added streaming to my Code Explainer this week.
+> Turns out Eino's schema.Pipe is just a typed Go channel. If you know channels, you know streaming."
 
 **2. The Surprising Connection**
 > "78% of Go developers haven't built an AI feature yet.
 > But 100% of them already know the patterns AI agents need."
 
-> "Goroutines use 2KB of memory each.
-> That's not a trivia fact -- it's why Go agents can run 50 tools concurrently on a $7/month server."
+> "I swapped my agent's LLM from OpenAI to Ollama. Zero changes to the review logic.
+> This is what Go interfaces give you for free."
 
-**3. The Dual Learning Moment**
-> "I learned errgroup on Monday.
-> By Wednesday, I had an agent calling 5 tools in parallel with automatic error propagation.
-> One Go pattern. One agent capability. Both at once."
+**3. The Prototype Progress**
+> "Week 4: My Code Explainer now uses an Eino Graph instead of a 200-line function.
+> 40 lines. Same logic. Cleaner error handling."
 
-> "I was learning Go channels for the first time.
-> Then I saw Eino's schema.Pipe and realized: streaming IS channels. The mental model is the same."
+> "Week 8: My RAG service survived an OpenAI outage this week.
+> Circuit breakers tripped. Keyword search kicked in. Users got answers in 2 seconds."
 
 **4. The "I Built This While Learning" Proof**
-> "I built an MCP server in Go while learning context.Context.
-> It serves Eino framework docs to Claude Code. It's live on Fly.io.
-> Here's the Go pattern that clicked while building it."
-
 > "I didn't know what errgroup was 3 weeks ago.
-> Now my agent handles parallel tool failures gracefully.
+> Now my Multi-Agent Research Team coordinates 3 specialist agents in parallel.
 > Learning in public means showing the before and after."
 
 **5. The Accessible Challenge**
@@ -77,18 +72,18 @@ The CTA escalates as the learning journey progresses:
 
 | Weeks | CTA | Example |
 |-------|-----|---------|
-| 1-2 | **Follow the journey** | "I'm learning advanced Go patterns by building AI agents -- one pattern per week for 12 weeks. Follow along if you want to learn both at once." |
-| 3-4 | **Engage with learning** | "What Go pattern do you wish someone had explained through a real project? Drop it in the comments -- I might build it next week." |
-| 5-6 | **Share with learners** | "If you know a Go developer who wants to level up their concurrency skills through a real project, share this with them." |
-| 7-9 | **Visit GitHub** | "All the code from this learning journey is on GitHub. Star the repo if you want a reference for Go patterns applied to AI agents: github.com/mike-a-ellis/go-agent-patterns" |
-| 10-12 | **Community** | "I'm building a resource list of Go patterns mapped to AI agent capabilities. Comment 'list' and I'll send it to you." (Seed for newsletter/community) |
+| 1-2 | **Follow the journey** | "I'm building AI agent prototypes in Go -- one per week for 12 weeks, each teaching a Go pattern + Eino capability. Follow along." |
+| 3-4 | **Engage with learning** | "What Go pattern would you want to learn through a real project? Drop it in the comments." |
+| 5-6 | **Share with learners** | "Know a Go developer who wants to level up their concurrency skills? Share this with them." |
+| 7-9 | **Visit GitHub** | "All the prototypes are on GitHub. Star the repo if you want a reference for Go patterns applied to AI agents: github.com/mike-a-ellis/go-agent-patterns" |
+| 10-12 | **Community** | "I'm compiling a resource list of Go patterns mapped to AI agent capabilities. Comment 'list' and I'll send it to you." |
 
 #### Hashtag Strategy
 
 **Primary (every post, 3-4 max):**
 - `#golang` -- core audience discovery
 - `#ai` -- broad AI audience
-- `#learninpublic` -- the learning journey angle (replaces #distributedsystems as primary since the framing is learning)
+- `#learninpublic` -- the learning journey angle
 - `#softwareengineering` -- broader tech reach
 
 **Rotating (pick 1-2 per post based on topic):**
@@ -97,12 +92,12 @@ The CTA escalates as the learning journey progresses:
 - `#agenticai` -- when discussing agent patterns
 - `#mcp` -- when discussing Model Context Protocol
 - `#concurrency` -- when discussing goroutines, channels, errgroup
-- `#eino` -- when specifically about the framework (lower reach but builds brand association)
-- `#buildinpublic` -- for posts about the eino-docs-mcp project itself
+- `#eino` -- when specifically about the framework
+- `#buildinpublic` -- for posts about the prototype builds
 
 **Placement:** End of post, after a line break. Never inline with the text.
 
-**Avoid:** More than 5 hashtags per post (looks spammy, LinkedIn may suppress reach). Never use `#hiring`, `#opentowork`, or off-topic trending tags.
+**Avoid:** More than 5 hashtags per post (looks spammy, LinkedIn may suppress reach).
 
 #### Engagement Tactics
 
@@ -111,44 +106,44 @@ The CTA escalates as the learning journey progresses:
 
 **Post-posting (first 60 minutes are critical):**
 - Reply to every comment within the first hour. LinkedIn weights early engagement heavily.
-- Ask follow-up questions in replies to keep threads going ("What pattern did you learn that way?" / "Have you tried using errgroup for this?").
+- Ask follow-up questions in replies to keep threads going.
 - If someone disagrees, engage genuinely. Debate drives impressions.
 
 **Ongoing:**
 - Share the post to 2-3 relevant LinkedIn groups: "Go Developers," "AI Engineering," "Software Architecture"
-- If a comment raises a good point, say "This deserves its own post -- I'll write about this next week" (builds anticipation and makes the commenter feel valued)
-- DM anyone who shares your post or leaves a detailed comment with a genuine thank-you (not a pitch)
+- If a comment raises a good point, say "This deserves its own post" (builds anticipation)
+- DM anyone who shares your post with a genuine thank-you (not a pitch)
 
 #### What LinkedIn's Algorithm Rewards
 
 | Signal | Weight | How to Optimize |
 |--------|--------|----------------|
-| **Dwell time** | Highest | Write posts that require reading. Code snippets, numbered lists, and "wait for the insight" structures increase dwell time. |
-| **Comments** | Very High | End with a question about the reader's own learning. Controversial-but-defensible takes generate comments. Reply to every comment to double the count. |
-| **Saves** | High | Include something reference-worthy: a Go pattern snippet, a comparison table, a resource list. People save what they'll return to. |
-| **Shares/reposts** | High | Make posts that make the SHARER look smart. "I found this useful for learning" content gets shared more than "look at me" content. |
-| **Click-through to profile** | Medium | A strong hook makes people check who wrote it. Ensure your headline says "Learning Go + AI in public" or "Building AI agents in Go." |
-| **External links** | Negative | LinkedIn suppresses posts with external links. NEVER put a link in the post body. Put links in the first comment instead. |
+| **Dwell time** | Highest | Write posts that require reading. Code snippets, prototype progress, "wait for the insight" structures increase dwell time. |
+| **Comments** | Very High | End with a question about the reader's own building/learning. Reply to every comment. |
+| **Saves** | High | Include something reference-worthy: a Go pattern snippet, a comparison table, a prototype architecture diagram. |
+| **Shares/reposts** | High | Make posts that make the SHARER look smart. "I found this useful" content gets shared. |
+| **Click-through to profile** | Medium | Ensure your headline says "Learning Go + AI in public" or "Building AI agents in Go." |
+| **External links** | Negative | LinkedIn suppresses posts with external links. Put links in the first comment. |
 
 #### LinkedIn Post Template
 
 ```
-[HOOK: 1-2 lines. A learning discovery, surprising connection, or pattern insight.]
+[HOOK: 1-2 lines. A prototype discovery, surprising pattern connection, or build progress.]
 
 [BLANK LINE]
 
-[CONTEXT: 2-3 short paragraphs. What you were learning, what problem you hit.
+[CONTEXT: 2-3 short paragraphs. What you were building this week, what challenge you hit.
 Each paragraph 1-3 sentences max. Use line breaks between paragraphs.]
 
 [BLANK LINE]
 
 [INSIGHT: The Go pattern that solved the agent problem. The "aha" where
-Go and AI agent development clicked together.]
+Go and AI agent development clicked together in the prototype.]
 
 [BLANK LINE]
 
-[PROOF: One specific example. Code snippet (as image), data point,
-or personal experience from building eino-docs-mcp or the week's prototype.]
+[PROOF: One specific example from this week's prototype build. Code snippet
+(as image), measurement, or personal experience.]
 
 [BLANK LINE]
 
@@ -159,35 +154,25 @@ or personal experience from building eino-docs-mcp or the week's prototype.]
 #golang #ai #learninpublic [1-2 rotating tags]
 ```
 
-**Example (Week 2 -- context.Context for agents):**
+**Example (Week 5 -- Streaming Code Explainer):**
 
 ```
-I learned context.Context from HTTP servers.
-Then I used it to stop an AI agent from burning $12 in tokens.
+My Code Explainer now streams the explanation token-by-token to the browser.
+The trick? Eino's schema.Pipe is just a typed Go channel pair.
 
-When a user disconnects from my MCP server, the context gets cancelled.
-Every downstream operation -- the OpenAI embedding call, the Qdrant
-vector search, the response formatting -- stops immediately.
+This week I upgraded the Live Code Explainer to stream via SSE.
+The LLM produces tokens. The SSE handler consumes them.
+A second consumer counts tokens in parallel.
 
-I used to think context.Context was just boilerplate.
-Now I understand: it's Go's answer to "how do concurrent operations
-know when to stop?"
+The streaming fan-out? One line: reader.Copy(2).
+Each consumer gets its own StreamReader. Each reads at its own pace.
 
-For AI agents, this isn't just clean code. It's cost control.
-Without context propagation, that LLM call keeps running
-(and billing) even after nobody's listening.
+If you understand make(chan string, 10), you understand schema.Pipe(10).
+The capacity parameter IS backpressure. Everything else is the same
+producer-consumer pattern Go developers already know.
 
-The pattern is 3 lines:
-
-ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-defer cancel()
-result, err := llm.Generate(ctx, messages)
-
-I learned this building eino-docs-mcp. Now I can't unsee it.
-Every Go function should take a context. Every agent call
-MUST take a context.
-
-What Go pattern surprised you when you saw it applied to a new domain?
+What's the Go pattern that surprised you most when you saw it applied
+to a completely different domain?
 
 #golang #ai #learninpublic #concurrency
 ```
@@ -196,47 +181,40 @@ What Go pattern surprised you when you saw it applied to a new domain?
 
 ### Medium (Secondary -- Technical Depth & SEO)
 
-**Why Medium:** Long-form technical content with code examples builds deep understanding and captures search traffic. LinkedIn drives discovery ("I'm learning this"); Medium delivers the full lesson ("here's how it works"). Medium articles serve as permanent learning references that LinkedIn posts cannot.
+**Why Medium:** Long-form technical content with code examples builds deep understanding and captures search traffic. LinkedIn drives discovery ("I'm building this"); Medium delivers the full lesson ("here's how it works"). Medium articles serve as permanent learning references that LinkedIn posts cannot.
 
 #### Article Format
 
-- **Length:** 1,500-2,500 words. Under 1,500 feels thin for technical content. Over 2,500 loses readers unless the topic demands it (save 3,000+ for the capstone article).
-- **Read time target:** 7-12 minutes. Medium shows read time prominently; readers use it to decide whether to commit.
-- **Code examples:** Every article must have at least 2-3 code blocks. Go code with proper syntax highlighting. Show patterns from first principles before applying them to agents -- pull from eino-docs-mcp or the week's prototype.
-- **Structure:** Title -> Subtitle -> Introduction -> Go Pattern Explained -> Applying the Pattern to Agents with Eino -> Building It -> What I Learned -> Next Week -> Series Navigation.
+- **Length:** 1,500-2,500 words. Under 1,500 feels thin for technical content. Over 2,500 loses readers unless the topic demands it (save 3,000+ for the Week 12 capstone).
+- **Read time target:** 7-12 minutes. Medium shows read time prominently.
+- **Code examples:** Every article must have at least 2-3 code blocks from the week's prototype. Show Go patterns from first principles before applying them to the prototype.
+- **Structure:** Title -> Subtitle -> Introduction -> Go Pattern Explained -> Applying the Pattern to the Prototype -> Building It -> What I Learned -> Next Week -> Series Navigation.
 
 #### Publication Strategy
 
 **Self-publish under your own profile for the first 6 weeks.** Reasons:
-- You maintain full control over publishing schedule
+- Full control over publishing schedule
 - Articles appear on your profile (builds personal brand)
-- You own the audience relationship (followers notify)
-- No editorial delay
+- You own the audience relationship
 
-**After Week 6, submit the strongest article to a publication.** Target publications in order of preference:
+**After Week 6, submit the strongest article to a publication.** Target publications:
 1. **Better Programming** (large tech audience, accepts Go content)
 2. **Towards Dev** (developer-focused, active Go tag)
 3. **ITNEXT** (infrastructure and backend focus)
-4. **The Startup** (broad tech audience, good for the "business case" articles)
-
-Getting accepted to one publication gives you a submission path for future articles. Use your first 6 self-published articles as proof of quality.
-
-**Do NOT cross-post the same article to multiple publications.** Medium penalizes duplicate content.
 
 #### SEO Optimization
 
-**Title formulas (optimized for learning + search):**
-- "Learning [Go Pattern] by Building [Agent Capability] with Eino"
-- "Go [Pattern Name] Explained: Building AI Agents That [Capability]"
-- "[Go Pattern]: The Go Pattern I Learned by Building AI Agents"
-- "How I Learned Go's [Pattern] by Building [Specific Agent Feature]"
+**Title formulas (optimized for learning + search + prototype):**
+- "Building a [Prototype]: Learning [Go Pattern] with Eino"
+- "Go [Pattern Name] Explained: Building [Prototype Feature] for AI Agents"
+- "How I Learned Go's [Pattern] by Building a [Prototype Name]"
 
 **Title examples for the series:**
-- "Learning context.Context by Building AI Agents: Cost Control Through Cancellation"
-- "Go errgroup Explained: How I Learned Parallel Tool Calls by Building AI Agents"
-- "Go Channels and Token Streaming: Learning Producer-Consumer by Building with Eino"
-- "Circuit Breakers in Go: What Building Resilient AI Agents Taught Me About Fault Tolerance"
-- "Go Generics for AI: How Type-Safe Agent Graphs Caught My Bugs at Compile Time"
+- "Building a Commit Reviewer: Learning context.Context by Building AI Agents with Eino"
+- "Go Interfaces for AI Agents: Making My Code Explainer Provider-Agnostic"
+- "Go Channels and Token Streaming: Building Real-Time Output for a Code Explainer"
+- "Circuit Breakers in Go: Making My RAG Service Survive OpenAI Outages"
+- "Go errgroup Explained: Coordinating a Multi-Agent Research Team"
 
 **Target keywords (learning-focused):**
 - "learn Go concurrency"
@@ -253,27 +231,26 @@ Getting accepted to one publication gives you a submission path for future artic
 **Tags (Medium allows up to 5):**
 - Always include: `Golang`, `Artificial Intelligence`, `Software Engineering`
 - Rotate: `Distributed Systems`, `AI Agents`, `LLM`, `Concurrency`, `Software Architecture`
-- Check tag follower counts before publishing. `Golang` has ~50K followers. `Artificial Intelligence` has ~300K+. These matter for distribution.
 
 **Meta description (subtitle field):**
 Write the subtitle as if it were a Google search result snippet. 140-160 characters. Include primary keywords.
-- Good: "How learning Go's context.Context pattern taught me to build AI agents that don't waste money on cancelled requests"
-- Bad: "Part 2 of my series on building AI agents"
+- Good: "How building a streaming Code Explainer taught me Go channels are the foundation of AI agent token streaming"
+- Bad: "Part 5 of my series on building AI agents"
 
 **In-article SEO:**
 - Use the primary keyword phrase in the first paragraph
-- H2 headers should be descriptive and keyword-rich, not clever ("How context.Context Prevents Runaway Costs" not "The Context Problem")
+- H2 headers should be descriptive and keyword-rich
 - Alt text on all images and diagrams
-- Naturally include related terms: "Go," "Golang," "AI agent," "LLM," "Eino framework," "learn Go," "concurrency patterns"
+- Naturally include related terms
 
 #### Code Formatting and Syntax Highlighting
 
 - Use triple-backtick code blocks with `go` language identifier
-- Keep code blocks under 30 lines. If longer, break into multiple blocks with explanation between them
+- Keep code blocks under 30 lines. If longer, break into multiple blocks with explanation
 - Always show imports when introducing a new package
-- Include comments in code that explain the "why," not the "what"
-- For the eino-docs-mcp examples, use real code from the repo with the file path noted: `// From: internal/mcp/handlers.go`
-- **For the Go Pattern Explained section:** Show the pattern in isolation first (5-10 lines of pure Go), then show it applied in the agent context. This is the dual learning structure.
+- Include comments in code that explain the "why"
+- **For the prototype code:** Note which prototype and file the code comes from: `// From: live-code-explainer/internal/pipeline/graph.go`
+- **For the Go Pattern Explained section:** Show the pattern in isolation first (5-10 lines of pure Go), then show it applied in the prototype. This is the dual learning structure.
 
 **Example code block style (Go Pattern first):**
 
@@ -282,30 +259,29 @@ Write the subtitle as if it were a Google search result snippet. 140-160 charact
 // This pattern works for ANY parallel Go workload
 g, ctx := errgroup.WithContext(ctx)
 for _, url := range urls {
-    url := url // capture loop variable
-    g.Go(func() error {
-        return fetch(ctx, url)
-    })
+    url := url
+    g.Go(func() error { return fetch(ctx, url) })
 }
 if err := g.Wait(); err != nil {
     return fmt.Errorf("parallel fetch failed: %w", err)
 }
 ```
 
-**Then the agent application:**
+**Then the prototype application:**
 
 ```go
-// From: week03 prototype
-// The SAME errgroup pattern -- now coordinating parallel tool calls
+// From: multi-agent-research/internal/agents/supervisor.go
+// The SAME errgroup pattern -- now coordinating specialist agents
 g, ctx := errgroup.WithContext(ctx)
-for _, tool := range agent.SelectedTools {
-    tool := tool
+g.SetLimit(3)
+for _, agent := range []Agent{researcher, analyst, writer} {
+    agent := agent
     g.Go(func() error {
-        result, err := tool.Execute(ctx, toolInput)
+        result, err := agent.Execute(ctx, task)
         if err != nil {
-            return fmt.Errorf("tool %s failed: %w", tool.Name(), err)
+            return fmt.Errorf("agent %s failed: %w", agent.Name(), err)
         }
-        results.Store(tool.Name(), result)
+        session.AddValue(agent.Name()+"_result", result)
         return nil
     })
 }
@@ -315,337 +291,323 @@ for _, tool := range agent.SelectedTools {
 
 Every article after Week 1 must include:
 - A "Previously in this series" link at the top (below the subtitle)
-- 1-2 inline links to previous articles where concepts connect ("As we learned in Week 2 when we explored context.Context...")
-- A "Series Navigation" section at the bottom with links to all published articles
+- A note about the prototype arc: "This is Week 5 of 12. We are continuing the Live Code Explainer, which we started in Week 4."
+- 1-2 inline links to previous articles where concepts connect
+- A "Series Navigation" section at the bottom
 
-**Format for series navigation (at bottom of every article):**
+**Format for series navigation:**
 
 ```
 ---
 ## Series: Learn Go by Building AI Agents
 
-1. [Title of Week 1 Article](link) <-- you are here (for current article)
-2. [Title of Week 2 Article](link)
-3. Coming next week: [Preview of next title]
+### Arc 1: Smart Commit Reviewer
+1. [Week 1: The Skeleton](link)
+2. [Week 2: Context Depth](link)
+3. [Week 3: Swappable Providers](link)
+
+### Arc 2: Live Code Explainer
+4. [Week 4: Graph Pipeline](link)
+5. [Week 5: Token Streaming](link) <-- you are here
+6. Coming next week: Type-Safe Composition
 ...
 ```
-
-This internal linking structure helps SEO (Google follows internal links) and helps readers who discover the series mid-way find earlier articles.
-
-#### Canonical URLs
-
-- Medium is the canonical source. Do NOT republish full articles elsewhere.
-- If you excerpt a section on Dev.to or Hashnode, set the canonical URL to the Medium article.
-- LinkedIn posts should reference the Medium article by saying "Full article with code examples in the comments" (link in first comment).
 
 #### Medium Article Template
 
 ```
-# [SEO-Optimized Title: Learning Go Pattern by Building Agent Capability]
-## [Subtitle: 140-160 chars, reads like a search result snippet about learning]
+# [SEO-Optimized Title: Building Prototype Feature with Go Pattern]
+## [Subtitle: 140-160 chars, reads like a search result snippet]
 
 *This is Week [N] of "Learn Go by Building AI Agents" --
-a 12-week dual learning journey: advanced Go patterns AND agentic
-LLM programming with Eino. [Link to previous article] | [Link to
-series overview]*
+a 12-week dual learning journey. We are [starting/continuing]
+the [Prototype Name]. [Link to previous article] | [Link to series]*
 
 ---
 
 ### The Problem
 
-[2-3 paragraphs setting up the specific challenge. Frame it as both
-a Go learning opportunity and an agent requirement: "You're building
-an agent that needs to call three tools concurrently. But first, you
-need to understand Go's structured concurrency model..."]
+[2-3 paragraphs setting up the challenge. Frame it as both a Go learning
+opportunity and a prototype requirement: "The Code Explainer needs to
+stream tokens to the browser. But first, we need to understand Go's
+channel-based producer-consumer pattern..."]
 
 ### Go Pattern Explained: [Pattern Name]
 
 [Teach the Go pattern from first principles. 3-5 paragraphs with
-1-2 code blocks showing the pattern in pure Go -- no agent code yet.
-This section should be valuable even to someone who never builds an
-AI agent. The reader should walk away understanding the Go pattern.]
+1-2 code blocks showing the pattern in pure Go -- no prototype code yet.
+This section should be valuable even to someone who never builds an agent.]
 
-### Applying [Pattern] to AI Agents with Eino
+### Applying [Pattern] to [This Week's Prototype]
 
-[Now connect the dots. Show the same pattern applied to agent
-development. Reference Eino APIs where applicable. 3-5 paragraphs
-with 1-2 code blocks from the week's prototype. The "aha" is:
-"this is the SAME pattern I just learned, applied to agents."]
+[Connect the dots. Show the same pattern applied in the prototype.
+Reference Eino APIs. 3-5 paragraphs with 1-2 code blocks from the
+prototype. The "aha": this is the SAME pattern, applied to agents.]
 
-### Building It: [This Week's Prototype]
+### Building It: [Prototype Name] -- [This Week's Feature]
 
-[Walk through the implementation. Link to the GitHub repo. Show the
-most interesting 2-3 code blocks. Explain design decisions.]
+[Walk through the implementation. Show 2-3 key code blocks from the
+prototype. Explain design decisions. Link to the GitHub repo.]
 
 ### What I Learned
 
-[Personal reflection. What surprised you about the Go pattern? What
-surprised you about the agent application? What would you do
-differently? This section humanizes the technical content and is
-unique to your series.]
+[Personal reflection. What surprised you? What would you do differently?
+This section humanizes the technical content.]
 
 ### Next Week
 
-[1-2 sentence teaser for the next article. Frame it as both a Go
-pattern and an agent capability: "Next week we'll learn Go channels
-by building a token streaming pipeline with Eino's schema.Pipe."]
+[1-2 sentence teaser: "Next week we'll add [feature] to the
+[Prototype Name], learning Go [pattern] along the way."]
 
 ---
 
 ## Series Navigation
 
-[Linked list of all articles in the series]
+[Linked list organized by prototype arc]
 
 ---
 
-*All code from this series is available at [GitHub repo link].
-Star the repo to follow along with the learning journey.*
+*All code: [GitHub repo link]. This week: [specific directory link].
+Star the repo to follow the learning journey.*
 ```
 
 ---
 
 ### GitHub (Supporting -- Code & Credibility)
 
-**Why GitHub matters:** Code is proof that the learning is real. LinkedIn posts describe discoveries; GitHub repos show them. Every week's prototype should be browsable, runnable code. Engineering leaders evaluating your content will check your GitHub. Learners following the series will clone the repo and learn from the code.
+**Why GitHub matters:** Code is proof that the learning is real. Every week's prototype should be browsable, runnable code.
 
-#### Repository Strategy: Monorepo with Weekly Directories
+#### Repository Strategy: Monorepo with Arc Directories
 
-Use a **single companion monorepo** (not one repo per week). Reasons:
-- One star/fork count accumulates over 12 weeks (social proof compounds)
+Use a **single companion monorepo** organized by prototype arc (not one repo per week). Reasons:
+- One star/fork count accumulates over 12 weeks
 - Readers can browse the full series in one place
-- Easier to reference shared utilities across weeks
+- Progressive evolution within each arc is visible in git history
 - One README to maintain
-- Progressive complexity is visible: Week 1's code is simpler than Week 12's
 
-**Repository name:** `go-agent-patterns` (or `learn-go-ai-agents`)
+**Repository name:** `go-agent-patterns`
 
 **Structure:**
 
 ```
 go-agent-patterns/
-  README.md                    # Series overview, week-by-week index, "start here"
-  go.mod                       # Single module
+  README.md                        # Series overview, arc index, "start here"
+  go.mod                           # Shared module
   go.sum
-  week01-service-architecture/
-    main.go
-    README.md                  # Go Pattern + Agent Capability explained
-    agent/
-    ...
-  week02-context-propagation/
-    main.go
+  arc1-commit-reviewer/
+    cmd/review/main.go
+    internal/
+      reviewer/
+      prompt/
+      config/
+    README.md                      # Arc 1 overview + learning checkpoints
+  arc2-code-explainer/
+    cmd/server/main.go
+    internal/
+      pipeline/
+      stream/
+      handlers/
+    static/
     README.md
-    ...
-  week03-interfaces/
-    ...
-  shared/                      # Common utilities used across weeks
+  arc3-rag-service/
+    cmd/server/main.go
+    internal/
+      pipeline/
+      resilience/
+      retrieval/
+      handlers/
+    Dockerfile
+    README.md
+  arc4-research-team/
+    cmd/research/main.go
+    internal/
+      agents/
+      tools/
+      runner/
+      checkpoint/
+      ratelimit/
+    README.md
+  shared/                          # Common utilities across arcs
     llm/
     config/
   docs/
-    go-pattern-cheatsheet.md   # Quick reference: Go pattern -> Agent use case
+    go-pattern-cheatsheet.md
+    architecture-diagrams/
 ```
 
 #### README Standards
 
 **Top-level README must include:**
 1. Series title: "Learn Go by Building AI Agents"
-2. One-paragraph description of the dual learning approach
+2. One-paragraph description of the prototype-driven approach
 3. Badge row: Go version, license, build status
 4. "Start Here" section for newcomers
-5. Week-by-week table with columns: Week, Go Pattern, Agent Capability, Code, Article
-6. Quick-start instructions (clone, set env vars, run any week's example)
-7. Link to eino-docs-mcp as the flagship project
-8. Contributing section
+5. Arc-by-arc table: Arc, Prototype, Weeks, Go Patterns, Eino APIs
+6. Quick-start instructions (clone, set env vars, run any arc's prototype)
+7. Contributing section
 
-**Per-week README must include:**
-1. **Go Pattern You'll Learn:** What Go concept this week teaches, explained from first principles
-2. **Agent Capability You'll Build:** What agent feature uses this pattern
-3. What the prototype does (2-3 sentences)
+**Per-arc README must include:**
+1. **Prototype Name and Summary:** What this arc builds across its 2-3 weeks
+2. **Go Patterns You'll Learn:** Listed by week
+3. **Eino APIs You'll Use:** Listed with package paths
 4. Architecture diagram (Mermaid or ASCII)
-5. How to run it (`go run ./week02-context-propagation/...`)
-6. **Learning Checkpoints:** Checklist of understanding goals (same as PROTOTYPE-IDEAS.md)
-7. Key code walkthrough (3-5 highlighted decisions)
-8. Links to the LinkedIn post and Medium article for this week
+5. How to run: `go run ./arc1-commit-reviewer/cmd/review/...`
+6. **Learning Checkpoints:** Week-by-week checklist (same as PROTOTYPE-IDEAS.md)
+7. Links to the Medium articles for each week in this arc
 
 #### Referencing Repos from LinkedIn/Medium
 
 **From LinkedIn (link in first comment):**
 ```
-Full code on GitHub: github.com/mike-a-ellis/go-agent-patterns/tree/main/week02-context-propagation
+Full code: github.com/mike-a-ellis/go-agent-patterns/tree/main/arc2-code-explainer
 
-Star the repo to follow the learning journey -- new Go pattern + agent capability every week.
+Star the repo -- new prototype evolution every week.
 ```
 
 **From Medium (inline and at bottom):**
-- Inline: Link directly to specific files when referencing code (`[see the full implementation](github link to file)`)
-- Bottom: "All code from this series: [repo link]. This week's code: [week directory link]."
+- Inline: Link directly to specific files
+- Bottom: "All code: [repo link]. This week's arc: [arc directory link]."
 
 #### Star/Fork Growth Strategy
 
-Stars compound. Tactics:
 - **Week 1:** Seed with personal network. Ask 5-10 developer friends to star.
-- **Every LinkedIn post:** Mention the repo (in first comment, never the post body).
+- **Every LinkedIn post:** Mention the repo (in first comment).
 - **Every Medium article:** Link to the repo at top and bottom.
-- **r/golang submissions:** When sharing Medium articles, always include the repo link.
-- **Awesome-go list:** After Week 6, submit to relevant awesome-go categories if the repo has 50+ stars.
-- **GitHub Topics:** Tag the repo with `golang`, `ai-agents`, `learn-go`, `concurrency`, `eino`, `mcp`.
-- **README badges:** Include a "Star History" chart after Week 8 to show growth trajectory.
+- **r/golang submissions:** Include the repo link when sharing articles.
+- **Awesome-go list:** After Week 6, submit if 50+ stars.
+- **GitHub Topics:** Tag with `golang`, `ai-agents`, `learn-go`, `concurrency`, `eino`, `mcp`.
 
-#### eino-docs-mcp as the Flagship Project
+#### eino-docs-mcp as Credibility Context
 
-eino-docs-mcp is the author's existing, deployed, working project. Use it as:
-- **Week 1 anchor:** "I built this while learning. Here's what Go patterns I used."
-- **Recurring reference:** "In eino-docs-mcp, this pattern shows up in..." (specific code references to real patterns)
-- **Credibility proof:** The project is live at eino-docs-mcp.fly.dev and anyone can test it
-- **Complexity escalation:** Early weeks reference simple patterns from eino-docs-mcp; later weeks show what the prototypes add beyond it
-- **Learning artifact:** The project itself documents the author's learning journey
+eino-docs-mcp is the author's existing, deployed, working project. It is referenced for credibility but is NOT the focus of any week's prototype:
+- **Week 1:** Brief mention: "I built eino-docs-mcp earlier this year -- a Go MCP server deployed on Fly.io. That project taught me the foundations. Now I'm going deeper with Eino's framework APIs."
+- **Week 9 (deployment):** "I deployed a similar service (eino-docs-mcp) to Fly.io earlier. Same pattern: Go binary + vector DB. Here's what I learned about grace periods and health checks."
+- **Occasional asides:** "In my previous project..." (1-2 sentences max, when a pattern directly connects)
+- eino-docs-mcp is NOT a prototype, NOT the subject of an article, and NOT the source of primary code examples.
 
-**Pinned repos on GitHub profile should be:**
-1. `eino-docs-mcp` (flagship)
-2. `go-agent-patterns` (the series companion repo)
+**Pinned repos on GitHub profile:**
+1. `go-agent-patterns` (the series companion repo)
+2. `eino-docs-mcp` (the deployed MCP server)
 
 #### License and Contribution Guidelines
 
-- **License:** Apache 2.0 (matches Eino's license, signals enterprise-friendliness)
-- **CONTRIBUTING.md:** Keep it short. "This is a companion repo for a learning series. Issues and discussions welcome. If you're learning along and find a bug, please open an issue. PRs for bug fixes accepted."
-- **Issue templates:** One for "Question about a pattern" and one for "Bug in example code"
-- **Discussions enabled:** Use GitHub Discussions for Q&A. Categories: "Go Patterns," "Eino/Agent Questions," "Show Your Build." This becomes a learning community.
+- **License:** Apache 2.0 (matches Eino's license)
+- **CONTRIBUTING.md:** "This is a companion repo for a learning series. Issues and discussions welcome. PRs for bug fixes accepted."
+- **Issue templates:** "Question about a pattern" and "Bug in example code"
+- **Discussions enabled:** Categories: "Go Patterns," "Eino/Agent Questions," "Show Your Build"
 
 ---
 
 ## Content Adaptation Flow
 
-One week of work produces content for three platforms. The key insight: you are not writing three separate pieces. You are doing one learning/building session and extracting three different views of the same material.
+One week of work produces content for three platforms. The key insight: you are doing one prototype-building session and extracting three different views of the same material.
 
 ### Weekly Flow Diagram
 
 ```
-Learn + Prototype (Monday-Tuesday, 4-6 hours)
+Learn + Build Prototype (Monday-Tuesday, 4-6 hours)
     |
     |-- Study the Go pattern (1 hour, standalone)
-    |-- Build the prototype applying the pattern (2-3 hours)
+    |-- Build/extend the prototype applying the pattern (2-3 hours)
     |-- Document what surprised you about both (30 min)
-    |-- Capture code snippets: pure Go pattern + agent application (30 min)
+    |-- Capture code snippets: pure Go pattern + prototype application (30 min)
     |
     +---> GitHub Repo + README (included in prototype time)
-    |       Output: Working code, per-week README with learning checkpoints
+    |       Output: Working code, per-arc README updated
     |
     +---> Medium Article (Wednesday-Thursday, 2-3 hours)
     |       Output: 1,500-2,500 word technical article
-    |       Structure: Go Pattern Explained -> Agent Application -> Prototype -> Reflection
-    |       Add: Full context, code walkthroughs, Eino API details
-    |       Add: Personal narrative ("What I learned about both")
-    |       Add: SEO optimization, series navigation links
-    |       Remove: Nothing -- Medium gets the full depth
+    |       Structure: Go Pattern -> Prototype Application -> Build It -> Reflection
+    |       Code from: this week's prototype
     |
     +---> LinkedIn Post (Thursday, 1 hour)
-    |       Output: 300-600 word post
-    |       Add: Hook, learning discovery framing
-    |       Remove: Code walkthroughs (replace with 1 screenshot)
-    |       Remove: Eino API specifics (too niche for LinkedIn)
-    |       Remove: Step-by-step explanations
-    |       Keep: The core Go-pattern-meets-agent insight, one proof point
+    |       Output: 300-600 word post referencing this week's prototype build
+    |       Code from: one key snippet from the prototype (as screenshot)
     |
     +---> Optional: Twitter/X thread (30 min)
-    |       Condense to 5-8 tweets. Lead with the learning discovery.
+    |       Condense to 5-8 tweets. Lead with the prototype discovery.
     |
     +---> Optional: Hacker News submission (10 min)
-            Submit the Medium article with a factual, non-clickbait title.
-            Best for weeks with benchmarks, novel patterns, or "TIL" moments.
+            Submit for weeks with benchmarks or novel patterns.
 ```
 
 ### Platform Transition Details
 
-#### Learning Session -> GitHub
+#### Prototype Session -> GitHub
 - **What carries over:** All code, architecture decisions, build instructions
-- **What to add:** README with learning context for someone browsing GitHub (they have no prior context). Include "Go Pattern You'll Learn" and "Agent Capability You'll Build" sections.
-- **What to shape:** Clean up exploratory code. Remove dead ends. Add comments explaining the Go pattern at work. Make it runnable with minimal setup.
-- **Tone:** Technical, concise, "here's what this teaches and how to run it"
+- **What to add:** README with arc context. "Go Pattern You'll Learn" and "Eino APIs Used" sections.
+- **What to shape:** Clean up exploratory code. Add comments explaining patterns. Make it runnable.
 
-#### Learning Session -> Medium
-- **What carries over:** The Go pattern, the code, the agent application
-- **What to add:** The narrative arc: Go pattern explained from scratch -> pattern applied to agents -> prototype walkthrough -> personal reflection. Full code walkthroughs. Eino API references. Data points from research.
-- **What to remove:** Dead-end explorations (unless they make a good "What I Learned" section)
-- **What to shape:** Structure for a reader who will spend 10 minutes. The "Go Pattern Explained" section must stand alone as a Go tutorial. The "Agent Application" section must show the connection clearly.
-- **Tone:** Teaching alongside learning. "Here's how this works -- and here's what surprised me when I applied it to agents."
+#### Prototype Session -> Medium
+- **What carries over:** The Go pattern, the prototype code, the agent application
+- **What to add:** The narrative arc. Full code walkthroughs. Eino API references. "Go Pattern Explained" teaches from scratch. Prototype code illustrates the pattern.
+- **What to remove:** Dead-end explorations (unless they make a good "What I Learned")
+- **Tone:** Teaching alongside learning. "Here's how this works -- and here's what surprised me when I applied it to the Code Explainer."
 
 #### Medium -> LinkedIn
-- **What carries over:** The single most compelling learning insight from the Medium article
-- **What to add:** A hook that would make a scrolling developer stop. Frame it as a learning discovery, not a lecture. A CTA appropriate to the week.
-- **What to remove:** All code walkthroughs (replace with one screenshot). All Eino-specific API details. Multi-step explanations. Hedging language.
-- **What to shape:** Compress 2,000 words into 400. The LinkedIn post is the "I just learned something incredible" elevator pitch for the Medium article.
-- **Tone:** Personal, discovery-oriented, concise. First person. "I learned this." "Here's what clicked." "This changed how I think about X."
+- **What carries over:** The single most compelling insight from the prototype build
+- **What to add:** A hook that frames the prototype progress. A CTA.
+- **What to remove:** All code walkthroughs (replace with one screenshot). Multi-step explanations.
+- **Tone:** Personal, discovery-oriented. "I built this." "Here's what clicked."
 
 #### Cross-referencing Between Platforms
 
 | From | To | Method |
 |------|----|--------|
-| LinkedIn -> Medium | "Full article with code in the comments" (link in first comment, never in post body) |
+| LinkedIn -> Medium | "Full build walkthrough in the comments" (link in first comment) |
 | LinkedIn -> GitHub | "Code on GitHub: [link]" (in first comment) |
-| Medium -> GitHub | Inline links to specific files + bottom section with repo link |
-| Medium -> LinkedIn | "Follow me on LinkedIn for weekly learning updates" (in author bio or article footer) |
-| GitHub README -> Medium | "Read the full writeup: [Medium link]" in per-week README |
-| GitHub README -> LinkedIn | "Follow the learning journey on LinkedIn: [profile link]" in top-level README |
+| Medium -> GitHub | Inline links to specific files + bottom section with repo/arc link |
+| Medium -> LinkedIn | "Follow me on LinkedIn for weekly prototype updates" (in footer) |
+| GitHub README -> Medium | "Read the full writeup: [Medium link]" per-arc README |
+| GitHub README -> LinkedIn | "Follow the journey: [LinkedIn profile link]" in top-level README |
 
 ---
 
 ## Repurposing Strategy
 
-### One Learning Session -> Multiple Outputs
+### One Prototype Session -> Multiple Outputs
 
-Every week's learning session should produce raw material that can be sliced multiple ways. Keep a running document during learning/prototyping with these sections:
+Every week's prototype-building session should produce raw material sliceable multiple ways. Keep a running document during building:
 
 1. **Go pattern insights** (for Medium "Go Pattern Explained" and LinkedIn hooks)
-2. **Code snippets: pattern in isolation AND in agent context** (for Medium dual code blocks and GitHub README)
-3. **Surprises and "aha" moments** (for LinkedIn takes and Medium "What I Learned")
-4. **Connections to previous weeks** (for internal linking and narrative continuity)
-5. **Questions the learning raised** (for LinkedIn CTAs and future week ideas)
+2. **Code snippets: pattern in isolation AND in prototype** (for dual code blocks)
+3. **Surprises and "aha" moments** (for LinkedIn and Medium "What I Learned")
+4. **Connections to previous weeks/arcs** (for internal linking)
+5. **Questions raised** (for LinkedIn CTAs and future week ideas)
 
-### LinkedIn Post as Learning Discovery
+### LinkedIn Post as Prototype Discovery
 
-Write the LinkedIn post AFTER the Medium article is drafted. The act of compressing 2,000 words into 400 forces you to identify the single most valuable insight. If you cannot summarize the Medium article as a compelling learning discovery in 400 words, the Medium article may lack a clear thesis.
+Write the LinkedIn post AFTER the Medium article is drafted. Compressing 2,000 words into 400 forces identification of the single most valuable insight from the prototype build.
 
 ### Medium Article Sections as Standalone LinkedIn Posts
 
-A single Medium article can yield 2-3 additional LinkedIn posts over the following weeks:
+A single Medium article can yield 2-3 future LinkedIn posts:
 
-| Medium Section | Future LinkedIn Post Angle |
-|----------------|---------------------------|
-| "Go Pattern Explained" section | "Here's the Go pattern I wish someone had taught me through a real project..." |
-| A specific code pattern | Screenshot + "This 6-line Go pattern is the reason my agent handles failures gracefully" |
-| "What I Learned" section | "I was wrong about [X]. Here's what building the prototype taught me." |
-| The connection moment | "The moment I realized errgroup IS agent orchestration changed everything." |
+| Medium Section | Future LinkedIn Post |
+|----------------|---------------------|
+| "Go Pattern Explained" | "Here's the Go pattern I learned by building this week's prototype..." |
+| A specific code pattern | Screenshot + "This 6-line pattern is why my Code Explainer streams tokens without blocking" |
+| "What I Learned" | "I was wrong about streaming complexity. Here's what building it taught me." |
+| The prototype progress | "Week 5 update: the Code Explainer now streams to the browser. Here's the architecture." |
 
-**Scheduling:** Space these 2-3 weeks after the original post so they don't cannibalize each other. They also fill content gaps if a week's prototype runs behind schedule.
-
-### GitHub README as a Third Content Piece
-
-The per-week README is itself content. Write it as a standalone learning document that someone could read without the Medium article and understand:
-- What Go pattern this teaches
-- What agent capability it enables
-- How to run the code
-- What to look at in the code to see the pattern in action
-
-Some developers will discover the repo via GitHub search and never see the LinkedIn/Medium content. The README is their entry point into the learning journey.
+Space these 2-3 weeks after the original post.
 
 ### Pull Quotes for Future LinkedIn Posts
 
-Maintain a running file called `pull-quotes.md` in the companion repo. After publishing each Medium article, extract 5-8 sentences that stand alone as insights. These become future LinkedIn post hooks.
+Maintain a `pull-quotes.md` file. After each article, extract 5-8 sentences that stand alone:
 
-**Examples of learning-focused pull quotes:**
-- "I learned context.Context from HTTP servers. Then I used it to cancel a $12 LLM call. Same pattern. Completely different stakes."
-- "Goroutines use 2KB of memory. That's not trivia -- it's why a Go agent can call 50 tools concurrently on a $7/month Fly.io instance."
+- "I built a commit reviewer in 2 hours. The Go part was familiar. The Eino part was simpler than I expected."
+- "schema.Pipe(10) is just make(chan *Message, 10) with a nicer API. Once I saw that, streaming clicked."
+- "I swapped OpenAI for Ollama in my commit reviewer. Zero changes to the review logic. Go interfaces are magic."
+- "My RAG service survived an OpenAI outage. Circuit breakers tripped, keyword search kicked in. Users never noticed."
 - "78% of Go developers haven't built an AI feature yet. But 100% of them already know the concurrency patterns AI agents need."
-- "Eino was built by infrastructure engineers at ByteDance, not ML researchers. That's why it thinks in interfaces and channels."
-- "MCP has 10,000+ published servers and 97M+ monthly SDK downloads. This protocol is not going away."
 
 ### Quarterly Retrospectives
 
-At the end of Week 4, 8, and 12, publish a retrospective:
-- **Medium:** "4 Weeks of Learning Go Through AI Agents: What Clicked, What Didn't" (compile the "What I Learned" sections, add metrics, be honest about learning gaps)
-- **LinkedIn:** "I just spent 4 weeks learning advanced Go patterns by building AI agents. Here are 3 things I wish I'd known at the start." (most shareable format)
-- **GitHub:** Update the top-level README with a summary, learning milestones, and any architectural changes across the prototypes
-
-These retrospectives catch readers who missed the weekly cadence and provide natural "start here" entry points.
+At Week 4, 8, and 12, publish a retrospective:
+- **Medium:** "4 Weeks of Building AI Agent Prototypes in Go: What Clicked, What Didn't" (compile highlights, add metrics, be honest)
+- **LinkedIn:** "I spent 4 weeks building Go AI agents. Here are 3 things I wish I'd known at the start."
+- **GitHub:** Update top-level README with arc summaries and learning milestones.
 
 ---
 
@@ -653,88 +615,42 @@ These retrospectives catch readers who missed the weekly cadence and provide nat
 
 ### Growing a Learning Community Around Go+AI
 
-The Go+AI intersection is underserved. The 2025 Go Developer Survey confirms that 78% of Go developers have not built AI features. Content creators who establish a learning community here now will be the default references when this 78% starts building. The window is approximately 12-18 months before the space gets crowded.
+The Go+AI intersection is underserved. Content creators who establish a learning community here will be the default references when the 78% starts building.
 
 **Principles:**
-- Be the person who learns things and shares what they find, not the person who lectures from a pedestal. Every post should reference something you actually built and learned from.
-- Share failures and surprises, not just victories. "I tried X and it didn't work because Y" builds more trust than "Here's how to do X perfectly."
-- Engage with others' content generously. Thoughtful comments on other people's Go+AI posts build relationships faster than your own posts.
-- Frame your content as "learning alongside you" not "teaching down to you." The audience is peers, not students.
+- Be the person who builds things and shares what they find
+- Share failures and surprises from prototype builds, not just victories
+- Engage with others' content generously
+- Frame content as "learning alongside you" not "teaching down to you"
 
 ### Engaging with the CloudWeGo/Eino Community
 
-**Lark/Feishu Group:** Join the Eino user group (linked in the Eino docs). Introduce yourself and the content series. Ask questions about Eino internals -- this is where the core maintainers are.
+**Lark/Feishu Group:** Join the Eino user group. Introduce yourself and the series.
 
 **GitHub Issues/Discussions:**
-- File issues when you find documentation gaps or confusing APIs (you will, while building prototypes)
-- Open discussions about patterns you're exploring ("Is this the idiomatic way to use Eino's Graph for X?")
-- Reference your Medium articles in relevant issues where they provide context
+- File issues when prototype builds reveal documentation gaps
+- Open discussions about patterns explored: "Is this the idiomatic way to use Eino Graphs?"
+- Reference articles in relevant issues
 
-**Content co-promotion:** The Eino team benefits from English-language content about their framework (most existing content is in Chinese). Offer to be listed on their community/ecosystem page. They may share your content to their channels.
+**Content co-promotion:** The Eino team benefits from English-language content. Offer to be listed on their community page.
 
-**Be honest about Eino's maturity.** Eino has approximately 9.5K GitHub stars and is battle-tested internally at ByteDance scale across Doubao and TikTok. However, external adoption is still early. Acknowledging this honestly ("I'm one of the first to explore it publicly") builds more credibility than overselling.
+**Be honest about Eino's maturity:** ~9.5K stars, ByteDance-tested, early for external adoption.
 
 ### Engaging with the Go Community
 
-**r/golang (Reddit):**
-- Share Medium articles with factual titles (Reddit downvotes clickbait)
-- Frame posts as "I'm learning X, here's what I found" -- Reddit loves authentic learning content
-- Participate in existing threads about Go+AI before promoting your own content
-- Post on Tuesday or Wednesday morning for maximum visibility
+**r/golang:** Share articles with factual titles. Frame as "I'm building X, here's what I found."
 
-**Gopher Slack (#general, #performance, #devops):**
-- Share articles when relevant to ongoing discussions, not as standalone promotions
-- Answer questions about Go patterns -- this establishes expertise organically
-- The #ai channel (if it exists) or #general for broader topics
+**Gopher Slack:** Share articles in relevant discussions, not as standalone promotions.
 
-**Go Forum (forum.golangbridge.org):**
-- Lower traffic but higher signal. Good for detailed technical discussions.
-- Post the Medium article link with a genuine question: "I'm learning errgroup by applying it to parallel AI tool calls. Curious if anyone has experience with errgroup patterns at scale."
-
-**GopherCon / Go meetups:**
-- After Week 6, propose a lightning talk: "What I Learned About Go by Building AI Agents for 6 Weeks"
-- Local Go meetups are easier to get into and build local network
-- Frame it as a learning talk, not an expert talk -- audiences appreciate honesty
+**GopherCon / Go meetups:** After Week 6, propose a lightning talk: "What I Learned About Go by Building AI Agent Prototypes for 6 Weeks."
 
 ### Engaging with the AI Engineering Community
 
-**AI Engineering communities (Discord, Twitter/X):**
-- The Latent Space podcast community (Discord) discusses AI engineering patterns
-- Follow and engage with AI engineering thought leaders who discuss production systems
-- Share the Go angle as a complement to the ecosystem, not a competitor
+**AI Engineering communities:** Share the Go angle as a complement to the ecosystem.
 
-**MCP-specific communities:**
-- The MCP spec GitHub discussions are active. Contribute from the Go perspective.
-- As eino-docs-mcp is a working MCP server, you have a genuine "I built this" voice here
+**MCP-specific communities:** As eino-docs-mcp is a working MCP server, the author has a genuine voice here.
 
-**Hacker News:**
-- Submit the strongest Medium articles (weeks with benchmarks, novel Go patterns, or "TIL" moments)
-- Do NOT submit every week. 2-3 HN submissions over 12 weeks, max.
-- Best titles for HN: factual, specific, no hype. "Learning Go's errgroup by building parallel AI tool calls" not "Why Go is the future of AI"
-
-### Building Relationships with Other Go+AI Content Creators
-
-Identify 10-15 people publishing about Go+AI or Go+distributed systems. Follow them, engage with their content, and reference their work in your articles (with genuine attribution). People notice and reciprocate.
-
-**People/accounts to find and engage with:**
-- The maintainer of LangChainGo (tmc on GitHub)
-- Google DevRel engineers publishing about Genkit Go
-- Go team members who wrote the "Building LLM-powered applications in Go" blog post
-- Engineers at Assembled (they published about scaling LLMs with Go)
-- CloudWeGo/Eino maintainers
-
-### Newsletter or Community (When to Launch)
-
-**Do NOT launch a newsletter or Discord before Week 8.** Reasons:
-- You need 8 weeks of content to prove you will sustain it
-- A newsletter with 20 subscribers feels dead; wait until you can launch with 100+
-- Community management is a second job -- do not add it during the initial push
-
-**Threshold for newsletter launch:** 500+ LinkedIn followers gained during the series, or 50+ people explicitly requesting it in comments.
-
-**Threshold for Discord/community launch:** 200+ newsletter subscribers, or a clear demand signal (people asking for it repeatedly).
-
-**Pre-launch tactic (Week 8-10):** Add to LinkedIn CTAs: "I'm thinking about starting a resource for Go developers learning AI agent development. Would that be useful? Comment if you'd subscribe." Gauge demand before building.
+**Hacker News:** Submit 2-3 strongest articles over 12 weeks. Best for weeks with benchmarks or novel patterns.
 
 ---
 
@@ -742,84 +658,56 @@ Identify 10-15 people publishing about Go+AI or Go+distributed systems. Follow t
 
 ### The Realistic Weekly Schedule
 
-This workflow assumes 8-10 hours per week dedicated to the content series, alongside full-time work. It is designed for someone who has mornings, evenings, and partial weekend availability.
+8-10 hours per week alongside full-time work.
 
-#### Monday: Learn and Prototype (3-4 hours)
+#### Monday: Learn and Build Prototype (3-4 hours)
 
-**Morning (before or after work, 1-1.5 hours):**
-- Study the week's Go pattern: read 2-3 reference articles/docs about the pattern itself
-- Review the relevant Eino APIs from the research file
-- Sketch the prototype architecture (pen and paper or Excalidraw)
+**Morning (1-1.5 hours):**
+- Study the week's Go pattern: read reference material
+- Review relevant Eino APIs
+- Sketch the prototype extension/creation
 
 **Evening (2-2.5 hours):**
-- Build the prototype. Start with the pure Go pattern, then layer in the agent application.
-- It does not need to be polished. It needs to demonstrate both the pattern and the capability.
-- Commit code to the companion repo with a descriptive commit message.
-- Capture notes: what surprised you about the Go pattern, what surprised you about the agent application.
+- Build/extend the prototype. Start with pure Go pattern, then Eino application.
+- Commit to the companion repo.
+- Capture notes: surprises, insights, connections to previous arcs.
 
 #### Tuesday: Write Medium Draft (2-3 hours)
 
-**Evening (2-3 hours):**
-- Write the Medium article using the template. Start with the "Go Pattern Explained" section (teach the pattern from scratch), then the "Agent Application" section.
-- Do not edit while writing. Get the full draft down.
-- Embed code blocks from the prototype: show the pattern in isolation first, then in agent context.
-- Draft the "What I Learned" section while the learning experience is fresh.
+**Evening:**
+- Write using the template. Start with "Go Pattern Explained."
+- Embed code blocks from the prototype.
+- Draft "What I Learned" while fresh.
 
-#### Wednesday: Edit and Finalize Medium (1-1.5 hours)
+#### Wednesday: Edit and Finalize (1-1.5 hours)
 
-**Evening (1-1.5 hours):**
-- Edit the Medium draft. Cut ruthlessly. Every paragraph must justify its existence.
-- Add internal links to previous articles in the series.
-- Write the SEO-optimized title and subtitle.
-- Select tags. Add series navigation at the bottom.
-- Format code blocks. Add alt text to images.
-- Write the per-week GitHub README with learning checkpoints.
+**Evening:**
+- Edit. Cut ruthlessly.
+- Add internal links, SEO title, tags, series navigation.
+- Update per-arc GitHub README.
 
-#### Thursday: Adapt LinkedIn Post + Publish Medium (1 hour)
+#### Thursday: Publish and Adapt (1 hour)
 
-**Morning (30 min):**
-- Publish the Medium article. Double-check formatting in preview first.
-- Share to your Medium profile (not to a publication unless submitting).
-
-**Evening (30 min):**
-- Write the LinkedIn post. Extract the single most compelling learning discovery from the Medium article.
-- Write 3 hook options, pick the best one.
-- Prepare the first comment with the Medium link and GitHub link.
-- Schedule the LinkedIn post for the next morning (Tuesday or Thursday at the target time).
+**Morning (30 min):** Publish Medium article.
+**Evening (30 min):** Write LinkedIn post. Prepare first comment with links. Schedule for next morning.
 
 #### Friday: Publish LinkedIn + Engage (30-45 min)
 
-**Morning (15 min):**
-- If the LinkedIn post was scheduled, verify it published correctly.
-- If not scheduled, publish at the optimal time (8:00-9:00 AM ET).
-- Post the first comment immediately (with links).
-
-**Throughout the day (15-30 min total, in 5-min blocks):**
-- Reply to every LinkedIn comment within the first hour if possible.
-- Check Medium stats (reads, read ratio). Note for weekly metrics.
-- Share the LinkedIn post to 2-3 relevant groups.
+**Morning:** Verify LinkedIn post published. Post first comment.
+**Throughout day:** Reply to comments. Check Medium stats.
 
 #### Weekend: Engage + Iterate (30-60 min, optional)
 
-**Saturday or Sunday (30-60 min):**
-- Reply to any remaining LinkedIn comments.
-- If the article is strong, submit to r/golang or Hacker News.
-- Review weekly metrics (see Metrics Dashboard below).
-- Skim next week's topic. Start gathering reference material.
-- Update the pull-quotes file if any standout phrases emerged this week.
+- Reply to remaining comments
+- Submit to r/golang or HN if appropriate
+- Review metrics
+- Skim next week's topic
 
-### Schedule Adjustments for Real Life
+### Schedule Adjustments
 
-**If you miss the Monday learning session:** Shift everything by one day. Publish LinkedIn on the following Tuesday instead of Friday. Consistency of output matters more than consistency of day.
-
-**If the prototype takes longer than expected:** Publish the Medium article as a two-parter. Part 1 covers the Go pattern conceptually with examples. Part 2 (the following week) covers the agent application. This keeps the cadence without sacrificing quality.
-
-**If you hit a week where you cannot produce content:** Publish a LinkedIn-only post. Options for low-effort-but-valuable posts:
-- Share a resource list: "5 Go patterns every AI agent builder should learn"
-- Publish a pull quote from a previous article with new commentary
-- Share a lesson learned from eino-docs-mcp (does not require new prototyping)
-
-**Never go more than 2 weeks without publishing.** Momentum is the hardest thing to rebuild.
+**If prototype takes longer:** Publish the Medium article as a two-parter.
+**If you cannot produce content this week:** Publish a LinkedIn-only post with a pull quote or prototype progress update.
+**Never go more than 2 weeks without publishing.**
 
 ---
 
@@ -827,59 +715,36 @@ This workflow assumes 8-10 hours per week dedicated to the content series, along
 
 ### What to Track Weekly
 
-Create a simple spreadsheet (Google Sheets or Notion table) with one row per week.
-
 #### LinkedIn Metrics
 
-| Metric | Where to Find | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
-|--------|--------------|---------------------|---------------------|----------------------|
-| **Impressions** | Post analytics | 500-1,000 | 1,000-3,000 | 3,000-10,000 |
-| **Engagement rate** | (reactions + comments + shares) / impressions | 3-5% | 4-6% | 5-8% |
-| **Comments** | Post analytics | 5-10 | 10-25 | 25-50 |
-| **New followers** | Profile analytics (weekly delta) | 10-20/week | 20-50/week | 50-100/week |
-| **Profile views** | Profile analytics | 50-100/week | 100-300/week | 300-500/week |
+| Metric | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
+|--------|---------------------|---------------------|----------------------|
+| Impressions | 500-1,000 | 1,000-3,000 | 3,000-10,000 |
+| Engagement rate | 3-5% | 4-6% | 5-8% |
+| Comments | 5-10 | 10-25 | 25-50 |
+| New followers/week | 10-20 | 20-50 | 50-100 |
 
-**The metric that matters most: comments.** Comments drive the algorithm more than any other signal. If engagement rate is high but comments are low, adjust CTAs to ask more specific learning-related questions.
+**Most important metric: comments.** Comments drive the algorithm.
 
 #### Medium Metrics
 
-| Metric | Where to Find | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
-|--------|--------------|---------------------|---------------------|----------------------|
-| **Views** | Stats page | 200-500 | 500-1,500 | 1,500-5,000 |
-| **Reads** | Stats page | 100-250 | 250-750 | 750-2,500 |
-| **Read ratio** | Reads / Views | 35-50% | 40-55% | 45-60% |
-| **Fans (claps)** | Stats page | 10-30 | 30-100 | 100-300 |
-| **External views** | Stats page (referrer breakdown) | Track source (LinkedIn, Google, Reddit) | Optimize for top referrer | SEO should be growing |
+| Metric | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
+|--------|---------------------|---------------------|----------------------|
+| Views | 200-500 | 500-1,500 | 1,500-5,000 |
+| Reads | 100-250 | 250-750 | 750-2,500 |
+| Read ratio | 35-50% | 40-55% | 45-60% |
 
-**The metric that matters most: read ratio.** A high view count with low read ratio means your title attracts clicks but your content loses readers. Likely cause: weak "Go Pattern Explained" section, or the article does not deliver on the dual learning promise. A read ratio above 50% is excellent for technical content.
+**Most important metric: read ratio.** High views + low ratio = title attracts but content loses.
 
 #### GitHub Metrics
 
-| Metric | Where to Find | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
-|--------|--------------|---------------------|---------------------|----------------------|
-| **Stars** (companion repo) | Repo page | 10-30 | 30-80 | 80-200 |
-| **Stars** (eino-docs-mcp) | Repo page | Track delta (any growth from content is a win) | | |
-| **Forks** | Repo page | 2-5 | 5-15 | 15-40 |
-| **Unique cloners** | Insights > Traffic | 10-30/week | 30-80/week | 80-200/week |
-| **Issues opened** | Issues tab | Any = signal of engagement | 1-3/week | 3-10/week |
-| **Discussion posts** | Discussions tab | Seed 1-2 yourself initially | Organic posts appearing | Active learning community |
+| Metric | Target (Weeks 1-4) | Target (Weeks 5-8) | Target (Weeks 9-12) |
+|--------|---------------------|---------------------|----------------------|
+| Stars | 10-30 | 30-80 | 80-200 |
+| Unique cloners/week | 10-30 | 30-80 | 80-200 |
+| Issues | Any = engagement | 1-3/week | 3-10/week |
 
-**The metric that matters most: unique cloners.** This means people are actually running your code and learning from it, not just star-collecting. If stars are high but clones are low, the README may not have clear enough learning checkpoints or "how to run" instructions.
-
-#### Cross-Platform Attribution
-
-Track which platforms drive traffic where:
-
-| Question | How to Measure |
-|----------|---------------|
-| Which LinkedIn posts drive Medium reads? | Medium referrer stats (LinkedIn will show as a referrer) |
-| Which Medium articles drive GitHub stars? | GitHub Insights > Traffic > Referring sites (Medium will appear) |
-| Which Reddit posts drive traffic? | Medium referrer stats + GitHub traffic |
-| Does the series accelerate over time? | Week-over-week growth rate for all metrics |
-| What topic performs best across all platforms? | Compare each week's metrics across LinkedIn, Medium, and GitHub |
-| Which Go patterns generate the most engagement? | Cross-reference pattern topic with engagement across all platforms |
-
-**Weekly review (10 min on Saturday/Sunday):** Update the spreadsheet. Note which post performed best and hypothesize why. Adjust the following week's framing based on what the audience responded to.
+**Most important metric: unique cloners.** Means people are running the prototype code.
 
 ---
 
@@ -888,134 +753,63 @@ Track which platforms drive traffic where:
 ### Pre-Launch (Week Before Week 1)
 
 **Day -7 to Day -3: Seed your profile**
-- Update LinkedIn headline to include the learning angle: "Go Developer | Learning Advanced Go Patterns by Building AI Agents"
-- Update LinkedIn About section to mention the series: "Currently on a 12-week learning journey: advanced Go patterns + AI agent development with Eino, in public."
-- Pin eino-docs-mcp on your GitHub profile.
-- Publish one "warm-up" LinkedIn post (not part of the series) to reactivate your network:
+- Update LinkedIn headline: "Go Developer | Building AI Agent Prototypes in Go"
+- Update About section to mention the series
+- Pin eino-docs-mcp on GitHub
+- Publish a warm-up LinkedIn post:
 
   > "I've been building an MCP server in Go for the past few weeks.
-  > An MCP server that serves AI framework documentation to AI coding agents.
-  >
-  > The meta aside, building it taught me something:
-  > Every hard problem I hit was a Go concurrency problem.
-  > Not an AI problem.
-  >
-  > I'm going to learn why -- and write about it. Starting next week."
+  > Building it taught me: every hard problem was a Go concurrency problem.
+  > Next week, I'm starting a series of prototype builds to learn why.
+  > One Go pattern. One AI agent capability. One working prototype. Every week."
 
-- Engage with 10-15 posts from Go/AI content creators. Leave substantive comments. Get your name in their comments section before you start publishing.
+- Engage with 10-15 Go/AI content creators
 
-**Day -2 to Day -1: Prepare Week 1 content**
-- Have the Week 1 Medium article drafted and edited.
-- Have the Week 1 LinkedIn post written with 2 backup hook variants.
-- Have the companion GitHub repo initialized with the README and Week 1 code.
-- Prepare a list of 5-10 people to tag or DM when the first post goes live.
+**Day -2 to Day -1:**
+- Week 1 Medium article drafted and edited
+- Week 1 LinkedIn post written with backup hooks
+- Companion GitHub repo initialized with README and Arc 1 skeleton
 
 ### Week 1: Launch
 
-**Primary message:** "I'm learning advanced Go patterns by building AI agents. The patterns are the same. Here's why I'm doing both at once."
+**Primary message:** "I'm building AI agent prototypes in Go to learn advanced patterns. Week 1: a commit reviewer from scratch."
 
-**LinkedIn Post (publish Tuesday 8:00 AM ET):**
-- Use the Learning Discovery hook: "78% of Go developers haven't built an AI feature yet. I was one of them. Then I realized: AI agents need exactly the skills Go teaches you."
-- Include the 78% statistic from the Go Developer Survey.
-- CTA: Follow for the learning journey.
-- First comment: Link to the Medium article and GitHub repo.
+**LinkedIn:** Use the 78% statistic hook. CTA: Follow the journey.
+**Medium:** The manifesto article. Dual learning thesis + prototype roadmap.
+**GitHub:** Repo live with Arc 1 code.
 
-**Medium Article:**
-- "Learn Go by Building AI Agents: Why the Dual Learning Path Makes Both Stick"
-- This is the manifesto article. Set the dual learning thesis. Use data from the research. Reference eino-docs-mcp as the proof that you have started this journey.
-- Do NOT go deep on any single pattern -- save that for subsequent weeks.
-- End with a preview of the 12-week roadmap: what Go patterns and what agent capabilities.
+**Engagement seeding:** DM 5-10 developer friends for feedback. Share in r/golang. Post in Gopher Slack.
 
-**GitHub:**
-- Companion repo live with README and series overview.
-- eino-docs-mcp README updated with a note: "This project is the starting point for a 12-week learning series on Go patterns + AI agent development."
+### Week 2: First Context Deep-Dive
 
-**Engagement seeding:**
-- DM 5-10 Go developer friends: "I just published the first article in a series about learning advanced Go patterns through AI agent projects. Would love your honest feedback." (Not "please share" -- ask for feedback, and some will share organically.)
-- Share in r/golang with a factual title: "I'm learning advanced Go patterns by building AI agents with Eino. Week 1: why the patterns map one-to-one."
-- Post in Gopher Slack #general.
+**Primary message:** context.Context depth via the commit reviewer.
+**LinkedIn:** "The Most Important Line in My Go AI Agent" -- context as cost control.
+**Medium:** context.Context from basics, applied to the commit reviewer with layered timeouts.
 
-### Week 2: First Pattern Deep-Dive
+### Week 3: Interface Swapping Demo
 
-**Primary message:** The first concrete Go pattern + agent capability pair. Choose the one most likely to generate "I never thought of context.Context that way" reactions.
+**Primary message:** Swappable providers via interfaces.
+**LinkedIn:** "I Swapped My Agent's LLM Provider. Zero Code Changes."
+**Medium:** Interfaces + mocks + structured output, with the commit reviewer as the demo.
 
-**Recommended topic:** context.Context for AI agent cost control. This pattern is immediately recognizable to every Go developer, but understanding its deep significance through agent cost management is novel.
+### Week 4: New Arc Launch + Retrospective
 
-**LinkedIn Post:**
-- Use the Learning Discovery hook: "I learned context.Context from HTTP servers. Then I used it to stop an AI agent from burning $12 in tokens."
-- Include a code screenshot (3-5 lines showing context.WithTimeout wrapping an LLM call)
-- CTA: "Follow for more patterns like this" (still in the Follow phase)
+**Primary message:** Starting Arc 2 (Live Code Explainer) + 4-week retrospective.
+**LinkedIn:** "I've spent 4 weeks building Go AI agents. Here are 3 things that surprised me."
+**Medium:** Two articles: Week 4 prototype article + 4-week retrospective.
+**GitHub:** Arc 1 complete. Arc 2 started.
 
-**Medium Article:**
-- "Learning context.Context by Building AI Agents: Cost Control Through Cancellation"
-- Go Pattern Explained: context.Context from first principles. What it is, how propagation works, WithTimeout/WithCancel/WithValue.
-- Agent Application: how Eino and the MCP protocol thread context through every operation.
-- Code from eino-docs-mcp showing real context propagation.
+### Handling Low Initial Engagement
 
-**Key adjustment from Week 1 data:**
-- If Week 1 LinkedIn post got high impressions but low comments, write a more specific learning question for the CTA.
-- If Week 1 Medium read ratio was below 35%, shorten the introduction and get to the Go Pattern Explained section faster.
+**Expect:** 200-500 LinkedIn impressions, 50-200 Medium views, 3-10 GitHub stars in Week 1.
 
-### Week 3: Build on Momentum
-
-**Primary message:** Second Go pattern + agent capability. The interfaces article showcases Go's composition model.
-
-**Recommended topic:** Go interfaces and Eino's component contracts. This showcases how implicit interface satisfaction enables swappable LLM providers, tools, and retrievers.
-
-**LinkedIn Post:**
-- Use the Dual Learning Moment hook: "I thought I understood Go interfaces. Then Eino showed me what implicit satisfaction really unlocks."
-- CTA: Shift to engagement. "What Go concept surprised you when you saw it used in a new domain? Drop it in the comments."
-
-**Medium Article:**
-- "Go Interfaces Explained: Building Swappable AI Agents with Eino"
-- Go Pattern Explained: interfaces from first principles. Implicit satisfaction. Interface composition. Why Go interfaces are different from Java/C# interfaces.
-- Agent Application: Eino's `ChatModel`, `Tool`, `Retriever` interfaces. Building a provider-swappable agent.
-
-**New this week:**
-- If any Week 1-2 commenters asked good questions, address one explicitly: "Last week, [Name] asked about X. Here's what I found..."
-- This builds community and encourages more comments.
-
-### Week 4: First Retrospective
-
-**Primary message:** Honest reflection on 4 weeks of dual learning.
-
-**LinkedIn Post:**
-- Use the Learning Discovery hook: "I've spent 4 weeks learning advanced Go patterns by building AI agents. Here are 3 things that surprised me."
-- Share 3 specific things: about Go patterns, about Eino, about learning in public.
-- CTA: "Share this with a Go developer who wants to level up through a real project." (Shift to Share phase.)
-
-**Medium Article:**
-- "4 Weeks of Learning Go Through AI Agents: What Clicked, What Didn't, What's Next"
-- Compile highlights from Weeks 1-3.
-- Include metrics transparently: "This series has reached X people, and the most popular article was about Y."
-- Preview Weeks 5-8.
-
-**GitHub:**
-- Update the top-level README with Week 1-4 summary table.
-- Ensure all per-week READMEs are complete with learning checkpoints.
-
-### Handling Low Initial Engagement (It Is Normal)
-
-**Expect these numbers in Week 1:**
-- LinkedIn: 200-500 impressions, 5-15 reactions, 2-5 comments
-- Medium: 50-200 views, 20-80 reads
-- GitHub: 3-10 stars on the companion repo
-
-**These numbers are fine.** Do not panic-adjust your strategy based on Week 1 numbers. The algorithm needs 3-4 consistent posts to start amplifying your content to a broader network. Most content creators quit after 2-3 weeks because they expect viral results immediately.
-
-**What to do if Week 1 numbers are low:**
-1. Do NOT change your topic or angle. Stay the course through Week 4.
-2. DO adjust your hooks if impressions are low (people not seeing the post).
-3. DO adjust your CTAs if impressions are decent but comments are zero (people seeing but not engaging).
-4. Increase pre-posting engagement: spend 15 minutes engaging with others' content before publishing.
-5. Share in 2-3 more LinkedIn groups.
-6. Cross-post to one additional channel (r/golang, Gopher Slack, Dev.to).
+**These numbers are fine.** The algorithm needs 3-4 consistent posts. Do not panic-adjust.
 
 **What "working" looks like by Week 4:**
-- LinkedIn: Week-over-week impression growth (even 10-20% per week compounds)
-- Medium: At least one article with read ratio above 40%
-- GitHub: At least one issue or discussion from someone you do not know personally
-- Qualitative: At least one DM or comment saying "I learned something about Go from this" or "I didn't know this pattern applied to agents"
+- Week-over-week impression growth
+- At least one Medium article with 40%+ read ratio
+- At least one GitHub issue from someone you don't know
+- At least one comment saying "I learned something about Go from this"
 
 ---
 
@@ -1023,45 +817,42 @@ Track which platforms drive traffic where:
 
 ### Pre-Publish Checklist: LinkedIn
 
-- [ ] Hook is 2 lines or fewer and frames a learning discovery or insight
-- [ ] No external links in the post body (links go in first comment)
+- [ ] Hook is 2 lines or fewer and references this week's prototype build
+- [ ] No external links in the post body
 - [ ] Post is under 600 words
-- [ ] One code screenshot or diagram included (if applicable)
-- [ ] CTA matches the week's progression level
-- [ ] CTA asks a learning-related question (not a generic "what do you think?")
-- [ ] 3-5 hashtags, placed at the end after a line break
-- [ ] First comment drafted with Medium link and GitHub link
+- [ ] One code screenshot from the prototype (if applicable)
+- [ ] CTA matches the week's progression level and references a prototype-related question
+- [ ] 3-5 hashtags at the end
+- [ ] First comment drafted with Medium link and GitHub arc link
 - [ ] Post scheduled for Tuesday 8:00-9:00 AM ET or Thursday 11:30 AM-12:30 PM ET
 - [ ] Engaged with 3-5 other posts in the past hour
 
 ### Pre-Publish Checklist: Medium
 
-- [ ] Title is SEO-optimized with "Go" or "Golang" + the pattern name + learning framing
-- [ ] Subtitle is 140-160 characters and reads like a search result snippet
-- [ ] Series navigation link at the top ("Week N of Learn Go by Building AI Agents")
-- [ ] "Go Pattern Explained" section teaches the pattern from first principles
-- [ ] At least 2-3 code blocks with Go syntax highlighting
-- [ ] Code blocks show pattern in isolation BEFORE showing agent application
-- [ ] Code blocks are under 30 lines each
-- [ ] Internal links to previous articles in the series
-- [ ] Series navigation table at the bottom
-- [ ] 5 tags selected (including `Golang` and `Artificial Intelligence`)
-- [ ] All images have alt text
+- [ ] Title includes the prototype name and Go pattern
+- [ ] Subtitle is 140-160 characters
+- [ ] Series navigation at top: "Week N, continuing the [Prototype Name]"
+- [ ] "Go Pattern Explained" teaches from first principles
+- [ ] At least 2-3 code blocks from the prototype with Go syntax highlighting
+- [ ] Code shows pattern in isolation BEFORE prototype application
+- [ ] "Building It: [Prototype Name]" section with prototype walkthrough
+- [ ] Internal links to previous articles
+- [ ] Series navigation table at bottom organized by arc
+- [ ] 5 tags selected
 - [ ] Read time is 7-12 minutes
-- [ ] Ends with a link to the GitHub repo
+- [ ] Ends with GitHub repo link
 
-### Pre-Publish Checklist: GitHub (Per-Week README)
+### Pre-Publish Checklist: GitHub (Per-Arc README)
 
-- [ ] "Go Pattern You'll Learn" section with first-principles explanation
-- [ ] "Agent Capability You'll Build" section
-- [ ] What the prototype does (2-3 sentences)
-- [ ] How to run it (exact commands)
-- [ ] Required environment variables listed
-- [ ] Learning Checkpoints (checkbox list of understanding goals)
-- [ ] Key code files highlighted with brief explanations
-- [ ] Links to the Medium article and LinkedIn post
-- [ ] Architecture diagram (Mermaid or ASCII)
+- [ ] "Go Patterns You'll Learn" with week-by-week list
+- [ ] "Eino APIs Used" with package paths
+- [ ] Prototype description (2-3 sentences per week)
+- [ ] How to run (exact commands)
+- [ ] Required environment variables
+- [ ] Learning Checkpoints (checkbox list per week)
+- [ ] Architecture diagram
+- [ ] Links to Medium articles for each week
 
 ---
 
-*Strategy document compiled February 10, 2026. Review and update after Week 4 retrospective based on actual performance data.*
+*Strategy document compiled February 12, 2026. Review and update after Week 4 retrospective based on actual performance data.*

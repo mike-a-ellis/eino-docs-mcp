@@ -8,64 +8,68 @@
 >
 > **Publishing Cadence:** 1 article per week, LinkedIn + Medium cross-posting.
 >
+> **Prototype Arc Model:** Each week centers on building a prototype. Prototypes are grouped into 4 arcs that evolve over 2-3 weeks, mimicking real project evolution.
+>
 > **Date:** February 2026
 
 ---
 
 ## Table of Contents
 
-| Week | Phase | Title | Go Pattern You'll Learn | Eino Capability You'll Learn |
-|------|-------|-------|------------------------|------------------------------|
-| 1 | First Steps | Why I'm Learning Go and AI Agents at the Same Time | Service architecture thinking | MCP servers, eino-docs-mcp walkthrough |
-| 2 | First Steps | context.Context Is the Most Important Line in Your Agent | `context.Context` propagation | Context threading through MCP handlers |
-| 3 | First Steps | Go Interfaces: The Abstraction That Makes AI Agents Swappable | Implicit interface satisfaction | `ChatModel`, `Tool`, `Retriever` interfaces |
-| 4 | Concurrent Thinking | Your Agent Needs a Graph, Not a Script | Graph/DAG orchestration | `compose.NewGraph`, `compose.NewChain`, `compose.NewWorkflow` |
-| 5 | Concurrent Thinking | Channels, Pipes, and Token Streaming | Channels and producer-consumer | `schema.Pipe`, `StreamReader`, four Lambda paradigms |
-| 6 | Concurrent Thinking | Go Generics Saved Me From a Runtime Crash | Generics and type safety | Type-safe graphs, `MapFields`, `ToolInfo` schemas |
-| 7 | Production Patterns | You Can't Fix What You Can't See: Agent Observability | Callback patterns, structured tracing | Eino `callbacks.Handler`, Langfuse integration |
-| 8 | Production Patterns | Making Agents Fail Gracefully | Circuit breakers, exponential backoff | `ModelRetryConfig`, `UnknownToolsHandler`, `ToolCallMiddlewares` |
-| 9 | Production Patterns | Deploying a Go Agent to Fly.io for Real | Graceful shutdown, health checks | Deployment patterns, `/health` endpoint |
-| 10 | Advanced Composition | When One Agent Isn't Enough: Coordinating Multiple Agents | Fan-out/fan-in with `errgroup` | `supervisor.New`, `deep.New`, `SessionValues` |
-| 11 | Advanced Composition | Rate Limiting, Checkpointing, and Scaling Agents | Token bucket, bounded workers | `golang.org/x/time/rate`, `CheckPointStore`, `BatchNode` |
-| 12 | Advanced Composition | 12 Weeks of Learning Go Through AI Agents: What I Know Now | System design synthesis | Full Eino stack composition |
+| Week | Phase | Prototype | Go Pattern You'll Learn | Eino Capability You'll Learn |
+|------|-------|-----------|------------------------|------------------------------|
+| 1 | First Steps | Smart Commit Reviewer: Skeleton | Service architecture, `context.Context` basics | `BaseChatModel`, `openai.NewChatModel` |
+| 2 | First Steps | Smart Commit Reviewer: Context Depth | `context.WithTimeout`, retry with backoff | `ChatTemplate`, context threading |
+| 3 | First Steps | Smart Commit Reviewer: Swappable Providers | Interfaces, mocks, dependency injection | `ToolCallingChatModel`, `NewMessageJSONParser`, `NewChain` |
+| 4 | Concurrent Thinking | Live Code Explainer: Graph Pipeline | Graph orchestration, conditional branching | `compose.NewGraph`, `NewGraphBranch`, `InvokableLambda` |
+| 5 | Concurrent Thinking | Live Code Explainer: Streaming | Channels, producer-consumer, SSE | `schema.Pipe`, `StreamReader`, `StreamableLambda` |
+| 6 | Concurrent Thinking | Live Code Explainer: Type Safety | Generics, field mapping, compile-time checks | `compose.NewWorkflow`, `MapFields`, `NewParamsOneOfByParams` |
+| 7 | Production Patterns | Production RAG Service: Observability | Callbacks, structured logging, tracing | `callbacks.Handler`, `NewHandlerBuilder`, `RunInfo` |
+| 8 | Production Patterns | Production RAG Service: Fault Tolerance | Circuit breakers, exponential backoff | `NewGraphBranch` for fallbacks, error classification |
+| 9 | Production Patterns | Production RAG Service: Deployment | Graceful shutdown, Docker, health checks | Fly.io deployment, `/health` endpoint |
+| 10 | Advanced Composition | Multi-Agent Research Team: Coordination | `errgroup`, fan-out/fan-in, context isolation | `supervisor.New`, `NewChatModelAgent`, `SessionValues` |
+| 11 | Advanced Composition | Multi-Agent Research Team: Persistence | Rate limiting, checkpointing, interrupt/resume | `CheckPointStore`, `Interrupt`/`Resume`, `rate.NewLimiter` |
+| 12 | Advanced Composition | Multi-Agent Research Team: Synthesis | System design, composing all patterns | Full Eino stack: Graph + ADK + Callbacks + Streaming |
 
 ---
 
-## Phase 1: First Steps (Weeks 1-3)
+## Phase 1: First Steps (Weeks 1-3) -- Arc 1: Smart Commit Reviewer
 
 ---
 
-## Week 1: Why I'm Learning Go and AI Agents at the Same Time
+## Week 1: Building a Smart Commit Reviewer from Scratch
 
 **Phase:** First Steps
-**Go Pattern You'll Learn:** Service architecture thinking -- understanding that a Go program is composed of components with inputs, outputs, dependencies, and lifecycle management.
-**Eino Capability You'll Learn:** MCP server architecture, the eino-docs-mcp project as a concrete example.
+**Prototype:** Smart Commit Reviewer -- Skeleton (Starting a new build)
+**Go Pattern You'll Learn:** Service architecture thinking -- treating a CLI as a service with inputs, outputs, dependencies, and lifecycle management. `context.Context` basics and `signal.NotifyContext`.
+**Eino Capability You'll Learn:** `BaseChatModel` interface, `openai.NewChatModel`, `schema.Message` types.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** I'm Learning Go and AI Agents at the Same Time. Here's Why.
+- **Title:** I'm Building an AI Code Reviewer in Go. Week 1: The Skeleton.
 - **Hook:**
   78% of Go developers haven't built an AI feature yet.
-  I was one of them. Then I realized: AI agents need exactly the skills Go teaches you.
+  I was one of them. Then I started building a commit reviewer with Eino.
+  The first thing I learned: an AI agent is just a Go service with a slow dependency.
 - **Key Arguments:**
-  - AI agents are not scripts. They are concurrent systems that need timeouts, cancellation, fault tolerance, and observability -- the same things Go services need.
-  - Learning Go's concurrency patterns (context, goroutines, channels, errgroup) IS learning agent architecture. The patterns are the same.
-  - The Eino framework from ByteDance/CloudWeGo (~9.5K GitHub stars) makes this connection explicit: it is built by infrastructure engineers who think in distributed systems patterns.
-  - I built eino-docs-mcp -- a Go MCP server that serves Eino documentation to Claude Code. It is live on Fly.io. Building it taught me that every hard problem was a Go concurrency problem, not an AI problem.
-- **CTA:** I'm starting a 12-week series where I learn advanced Go patterns by building AI agents with Eino. Each week: one Go pattern, one agent capability, both at once. Follow along if you want to level up your Go skills.
+  - AI agents are services, not scripts. They have inputs (git diffs), outputs (reviews), dependencies (LLM providers), and lifecycle management (context cancellation). This is what Go developers already build every day.
+  - `context.Context` is the first parameter of every Eino function: `ChatModel.Generate(ctx, messages)`. When the user hits Ctrl+C, the OpenAI call cancels immediately. No wasted tokens.
+  - I built this commit reviewer in 2 hours. It reads a git diff, sends it to GPT-4o via Eino's `BaseChatModel` interface, and prints a code review. The Go part was familiar. The Eino part was simpler than I expected.
+  - I built eino-docs-mcp earlier this year -- a Go MCP server deployed on Fly.io. That experience taught me the foundations. Now I am learning Eino's framework APIs directly.
+- **CTA:** I'm starting a 12-week series where I learn advanced Go patterns by building AI agent prototypes with Eino. Each week: one Go pattern, one agent capability, one working prototype. Follow along if you want to level up your Go skills.
 
 ### Medium Article
 
-- **Title:** Learn Go by Building AI Agents: Why the Dual Learning Path Makes Both Stick
+- **Title:** Learn Go by Building AI Agents: Week 1 -- A Commit Reviewer from Scratch
 - **Outline:**
-  1. **The 78% Gap** -- What the Go Developer Survey 2025 says about AI adoption among Go developers. Why this gap exists (Python-first ecosystem) and why it is closing (MCP standardization, Eino, Genkit Go 1.0).
-  2. **The Parallel Learning Insight** -- Agents are parallel systems. Go was built for parallelism. When you learn `context.Context`, you are learning agent cancellation. When you learn channels, you are learning token streaming. The patterns map one-to-one.
-  3. **The eino-docs-mcp Story** -- What I built: a Go MCP server with OpenAI embeddings, Qdrant vector search, and the MCP protocol. Architecture walkthrough: GitHub Docs -> Markdown Chunking -> Embeddings -> Qdrant -> MCP -> Claude Code. Why every challenge was a Go pattern challenge.
-  4. **What Is Eino?** -- ByteDance's open-source Go framework for LLM applications. ~9.5K GitHub stars, Apache 2.0 license. Core abstractions: `ChatModel`, `Tool`, `Retriever`. Battle-tested at ByteDance across Doubao and TikTok, but early for external adoption.
-  5. **The 12-Week Roadmap** -- Preview: First Steps (context, interfaces, errors), Concurrent Thinking (graphs, streaming, generics), Production Patterns (observability, fault tolerance, deployment), Advanced Composition (multi-agent, scaling, checkpointing).
-  6. **Why This Matters for Your Go Career** -- The intersection of Go and AI is underserved. Being early here means contributing to a space that will grow significantly as Gartner predicts 40% of enterprise apps will include AI agents by end of 2026.
+  1. **The 78% Gap** -- What the Go Developer Survey 2025 says about AI adoption among Go developers. Why the gap exists and why building agents is a great way to deepen Go skills simultaneously.
+  2. **Go Pattern Explained: Service Architecture** -- An AI agent IS a service. Inputs (messages), outputs (responses), dependencies (LLM providers), lifecycle (`context.Context`, `signal.NotifyContext`). The same mental model you use for HTTP servers.
+  3. **Applying the Pattern: Building a Commit Reviewer** -- Eino's `BaseChatModel` interface. `openai.NewChatModel` for initialization. `Generate(ctx, messages)` for inference. `signal.NotifyContext` for clean shutdown.
+  4. **Building It: Smart Commit Reviewer** -- Step-by-step: read a git diff, format it as a `schema.UserMessage`, send it to the model, print the result. Context timeout wrapping the entire operation.
+  5. **What I Learned** -- The agent pattern is the service pattern. `context.Context` is not boilerplate -- it is cost control. The LLM is just another slow external dependency.
+  6. **Next Week** -- We will go deeper on `context.Context`: layered timeouts, retry with backoff, and template-based prompts.
 - **Estimated Word Count:** 2000-2500
 - **Code Examples:**
   ```go
@@ -76,171 +80,188 @@
       Stream(ctx context.Context, input []*schema.Message, opts ...Option) (*schema.StreamReader[*schema.Message], error)
   }
   // Notice: context.Context is the first parameter. This is the Go pattern
-  // that will thread through everything we build.
+  // that threads through everything we build.
   ```
-  Reference: `github.com/cloudwego/eino/components/model`
+  ```go
+  // From the Smart Commit Reviewer prototype
+  func main() {
+      ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+      defer cancel()
+
+      ctx, cancel = context.WithTimeout(ctx, 60*time.Second)
+      defer cancel()
+
+      chatModel, _ := openai.NewChatModel(ctx, &openai.ChatModelConfig{Model: "gpt-4o"})
+      result, err := chatModel.Generate(ctx, []*schema.Message{
+          schema.SystemMessage("You are a code reviewer. Review this git diff."),
+          schema.UserMessage(diffContent),
+      })
+  }
+  ```
 
 ### Go Pattern Explained
 
-**Pattern:** Service-oriented architecture thinking
+**Pattern:** Service architecture thinking
 
-An AI agent is a Go service. It has inputs (user messages), outputs (responses), dependencies (LLM providers, vector databases, tools), health checks, and lifecycle management. The eino-docs-mcp project demonstrates this: `/health` endpoint for readiness, `signal.NotifyContext` for graceful shutdown, dependency injection of storage and embedding clients via constructors.
+An AI agent is a Go service. It has inputs (user messages), outputs (responses), dependencies (LLM providers), and lifecycle management (context, signals). The Smart Commit Reviewer demonstrates this: `signal.NotifyContext` handles OS signals, `context.WithTimeout` limits LLM call duration, and the `BaseChatModel` interface abstracts the LLM provider.
 
-If you have built a Go HTTP server, you have already built the skeleton of an AI agent. The only difference is that one of your dependencies (the LLM) is non-deterministic and slow.
+If you have built a Go HTTP server, you have built the skeleton of an AI agent. The only difference: the LLM dependency is non-deterministic and slow (2-10 seconds per call).
 
 ### Why This Matters for Agents
 
-Treating an agent as a service -- not a script -- means you get production concerns right from day one. Health checks, graceful shutdown, structured errors, and clean dependency management are not "future work." They are the foundation.
+Treating an agent as a service means you get production concerns right from day one. Without `context.Context`, a cancelled request continues generating tokens that nobody reads. Without `signal.NotifyContext`, a server restart mid-generation leaks resources. These are not "nice to haves" -- they are the foundation.
 
 ### Eino Documentation References
 
 - [Eino Overview](https://www.cloudwego.io/docs/eino/overview/) -- framework philosophy
 - [Eino Open Source Release](https://www.cloudwego.io/docs/eino/overview/eino_open_source/) -- ByteDance production context
-- [ByteDance Eino Practice](https://www.cloudwego.io/docs/eino/overview/bytedance_eino_practice/) -- real-world scale evidence
+- [ChatModel Guide](https://www.cloudwego.io/docs/eino/core_modules/components/chat_model_guide/) -- BaseChatModel interface
 
 ### Honesty Check
 
-- **CAN claim:** The Go Developer Survey statistics are public. The eino-docs-mcp project is real and deployed. The MCP ecosystem facts are documented. Eino's ByteDance usage is documented.
-- **Needs hedging:** Eino adoption outside ByteDance is unproven. The "dual learning" thesis is the author's perspective. Frame as "this is how I'm approaching it" not "this is definitively the best way."
-- **Should NOT claim:** That Go will replace Python for AI. That the author has extensive AI experience. That Eino is the dominant framework.
+- **CAN claim:** The Go Developer Survey 2025 statistics are public. The eino-docs-mcp project is real and deployed. Eino's `BaseChatModel` interface is verified.
+- **Needs hedging:** The "dual learning" thesis is the author's perspective. Eino adoption outside ByteDance is early.
+- **Should NOT claim:** That Go will replace Python for AI. That the author has extensive AI experience.
 
 ---
 
 ## Week 2: context.Context Is the Most Important Line in Your Agent
 
 **Phase:** First Steps
-**Go Pattern You'll Learn:** `context.Context` for cancellation, timeouts, and value propagation.
-**Eino Capability You'll Learn:** How context threads through MCP handlers, embedding calls, and vector searches.
+**Prototype:** Smart Commit Reviewer -- Context Depth (Continuing from last week's Smart Commit Reviewer)
+**Go Pattern You'll Learn:** `context.Context` for layered timeouts, cancellation propagation, `context.WithValue` for request metadata, retry with context-aware backoff.
+**Eino Capability You'll Learn:** `ChatTemplate` for prompt management, context threading through all Eino components.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** The Most Important Line in Any Go AI Agent
+- **Title:** The Most Important Line in My Go AI Agent
 - **Hook:**
-  Every function in my Go MCP server starts with `ctx context.Context`.
-  This single parameter is why my agent stops burning money when users disconnect.
+  Every function in my commit reviewer starts with `ctx context.Context`.
+  This week I learned why that single parameter saved me from burning tokens on cancelled requests.
 - **Key Arguments:**
-  - `context.Context` is Go's mechanism for propagating cancellation and timeouts through a call tree. For agent developers, this means: when a user closes their browser, every downstream operation stops.
-  - In eino-docs-mcp, context flows from the MCP handler -> embedder -> OpenAI API call. If the client disconnects, the embedding call cancels. No wasted tokens. No orphaned goroutines.
-  - The pattern: `ctx, cancel := context.WithTimeout(ctx, 30*time.Second)` / `defer cancel()`. Three lines that save money and prevent resource leaks.
-  - `signal.NotifyContext` connects OS signals (SIGTERM) to context cancellation. When Fly.io sends SIGTERM during a deploy, every in-flight operation unwinds cleanly.
-- **CTA:** The Medium article walks through context.Context from basics to advanced agent patterns. If you use `context.Background()` everywhere without thinking about it, this one is for you.
+  - I extended the Smart Commit Reviewer with layered timeouts: 90 seconds for the full review, 30 seconds per LLM call. When the outer timeout expires, all retries stop immediately.
+  - Retry with backoff using `cenkalti/backoff/v4` + `backoff.WithContext(b, ctx)`. The retry loop respects the context -- when the user cancels, retries stop. No wasted API calls.
+  - Eino's `ChatTemplate` replaces hard-coded prompt strings. `template.Format(ctx, map[string]any{"diff": diff})` produces properly structured messages. The template IS the prompt engineering surface.
+  - Pattern: `ctx, cancel := context.WithTimeout(ctx, 30*time.Second)` / `defer cancel()`. Three lines that prevent cost runaway.
+- **CTA:** The Medium article walks through context.Context from basics to advanced agent patterns, using the commit reviewer as the example. If you use `context.Background()` everywhere without thinking, this one is for you.
 
 ### Medium Article
 
 - **Title:** context.Context for AI Agents: The Go Pattern That Saves Money and Prevents Leaks
 - **Outline:**
   1. **What Is context.Context?** -- For readers who use it mechanically: what it actually does, how cancellation propagates, what `Done()` channel signals. Start from basics.
-  2. **The eino-docs-mcp Example** -- Real code walkthrough: `signal.NotifyContext` in main.go, `context.WithTimeout` in health checks, context passed to `backoff.WithContext` for cancellation-aware retries. Show actual files: `cmd/mcp-server/main.go`, `internal/embedding/embedder.go`.
-  3. **Why Agents Need This** -- LLM calls are slow (seconds). Users cancel. Timeouts cascade. Without context propagation, your agent keeps running after the user is gone. The cost is real: each GPT-4o call has a token cost.
-  4. **Retry and Backoff with Context** -- eino-docs-mcp's three retry loops using `cenkalti/backoff/v4`. How `backoff.WithContext(b, ctx)` makes retries cancellation-aware. Distinguishing retryable (HTTP 429) from permanent errors with `backoff.Permanent()`.
-  5. **The Bridge to Eino** -- Eino's every component takes `context.Context` as the first parameter. `ChatModel.Generate(ctx, ...)`, `Retriever.Retrieve(ctx, ...)`, `InvokableTool.InvokableRun(ctx, ...)`. The pattern you just learned IS Eino's foundation.
-  6. **Practice: Add Timeouts to Your Agent** -- Hands-on exercise: wrap an LLM call with `context.WithTimeout`, observe cancellation behavior, measure the cost difference.
+  2. **Go Pattern: Layered Timeouts** -- Global timeout wraps per-call timeout. The Smart Commit Reviewer now has 90s global, 30s per LLM call. If the outer expires, all inner operations cancel.
+  3. **Go Pattern: Retry with Context** -- `cenkalti/backoff/v4` with `backoff.WithContext(b, ctx)`. Distinguishing retryable (429) from permanent (401) errors with `backoff.Permanent()`.
+  4. **Applying to Agents: ChatTemplate** -- Eino's `ChatTemplate` separates prompt content from prompt structure. `FromMessages` + `schema.FString` formatting. Context-aware template formatting.
+  5. **Building It: Smart Commit Reviewer v2** -- Code walkthrough: layered timeouts, retry logic, ChatTemplate replacing string concatenation. Testing with deliberate 1-second timeouts.
+  6. **What I Learned** -- context.Context is not boilerplate. It is the mechanism that turns "my agent sometimes hangs forever" into "my agent always stops when it should."
 - **Estimated Word Count:** 2200-2500
 - **Code Examples:**
   ```go
-  // Go Pattern: context.Context propagation in main.go
-  ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
-  defer cancel()
-  // Every operation below inherits this context.
-  // SIGTERM cancels everything cleanly.
+  // Go Pattern: layered timeouts
+  // Global timeout for the entire review process
+  globalCtx, globalCancel := context.WithTimeout(ctx, 90*time.Second)
+  defer globalCancel()
+
+  // Per-call timeout, nested inside global
+  callCtx, callCancel := context.WithTimeout(globalCtx, 30*time.Second)
+  defer callCancel()
+  result, err := chatModel.Generate(callCtx, messages)
+  // If globalCtx expires, callCtx cancels too. Cascading cancellation.
   ```
   ```go
-  // Go Pattern: Retry with context-aware cancellation
+  // Go Pattern: retry with context-aware backoff
   b := backoff.NewExponentialBackOff()
-  b.InitialInterval = 500 * time.Millisecond
-  b.MaxElapsedTime = 30 * time.Second
-  err := backoff.RetryNotify(operation, backoff.WithContext(b, ctx), notify)
-  // If ctx is cancelled (user disconnect, SIGTERM), retry stops immediately.
+  b.MaxElapsedTime = 60 * time.Second
+  err := backoff.RetryNotify(
+      func() error { return chatModel.Generate(ctx, msgs) },
+      backoff.WithContext(b, ctx), // stops retrying when ctx cancels
+      func(err error, d time.Duration) { log.Printf("retrying in %v: %v", d, err) },
+  )
   ```
   ```go
-  // Eino Connection: Every Eino component uses context
-  // github.com/cloudwego/eino/components/model
-  result, err := chatModel.Generate(ctx, messages) // cancellation propagates here
+  // Eino: ChatTemplate replaces hard-coded prompts
+  template, _ := prompt.FromMessages(schema.FString,
+      schema.SystemMessage("You are a code reviewer for {language} projects."),
+      schema.UserMessage("Review this diff:\n{diff}"),
+  )
+  messages, _ := template.Format(ctx, map[string]any{"language": "Go", "diff": diffContent})
   ```
-
-### Go Pattern Explained
-
-**What is `context.Context`?**
-
-`context.Context` is an interface with four methods, but the key idea is simple: it carries a cancellation signal that flows down through function calls. When you call `cancel()` on a parent context, every child context's `Done()` channel closes. Any operation checking `ctx.Done()` -- or passing `ctx` to a blocking call like `http.Do(req.WithContext(ctx))` -- will stop.
-
-**Three key constructors:**
-- `context.WithCancel(parent)` -- manual cancellation
-- `context.WithTimeout(parent, duration)` -- auto-cancel after duration
-- `context.WithValue(parent, key, val)` -- carry request-scoped data (use sparingly)
-
-**The pattern in eino-docs-mcp:** Every function takes `ctx context.Context` as its first parameter. The MCP handler receives a context from the protocol layer. It passes that context to the embedder. The embedder passes it to the OpenAI API call. If the MCP client disconnects, the context cancels, and the OpenAI call aborts.
-
-### Why This Matters for Agents
-
-LLM API calls cost money per token. Without context propagation, a cancelled request continues generating tokens that no one will read. In a system handling many concurrent requests, this adds up. Context propagation is the cheapest form of cost control for AI agents.
 
 ### Eino Documentation References
 
 - [ChatModel Guide](https://www.cloudwego.io/docs/eino/core_modules/components/chat_model_guide/) -- context usage in model calls
-- [Tool - MCP](https://www.cloudwego.io/docs/eino/ecosystem_integration/tool/tool_mcp/) -- Eino's native MCP integration
-- [Retriever Guide](https://www.cloudwego.io/docs/eino/core_modules/components/retriever_guide/) -- context in retrieval
+- [ChatTemplate Guide](https://www.cloudwego.io/docs/eino/core_modules/components/chat_template_guide/) -- template formatting
+- [Retriever Guide](https://www.cloudwego.io/docs/eino/core_modules/components/retriever_guide/) -- context in retrieval operations
 
 ---
 
-## Week 3: Go Interfaces: The Abstraction That Makes AI Agents Swappable
+## Week 3: Go Interfaces: The Abstraction That Makes Your Agent Swappable
 
 **Phase:** First Steps
-**Go Pattern You'll Learn:** Implicit interface satisfaction for dependency injection and testability.
-**Eino Capability You'll Learn:** `ChatModel`, `Tool`, `Retriever` interfaces -- swappable LLM providers.
+**Prototype:** Smart Commit Reviewer -- Swappable Providers (Continuing from last week's Smart Commit Reviewer)
+**Go Pattern You'll Learn:** Implicit interface satisfaction for dependency injection and testability. Mock-based testing.
+**Eino Capability You'll Learn:** `BaseChatModel` / `ToolCallingChatModel` interfaces, `NewMessageJSONParser` for structured output, `compose.NewChain` for sequential pipelines.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** The Go Pattern That Makes Your AI Agent Provider-Agnostic
+- **Title:** I Swapped My Agent's LLM Provider. Zero Code Changes.
 - **Hook:**
-  I swapped my agent's LLM from OpenAI to Ollama.
-  Zero changes to the orchestration code. Zero changes to the tests.
-  This is what Go interfaces give you for free.
+  I swapped my commit reviewer's LLM from OpenAI to a local Ollama model.
+  Zero changes to the review logic. Zero changes to the tests.
+  This is what Go interfaces give you for free -- and why Eino is built on them.
 - **Key Arguments:**
-  - Go interfaces are satisfied implicitly -- no `implements` keyword. If your struct has the right methods, it satisfies the interface. This is dependency injection without a framework.
-  - Eino's `BaseChatModel` interface: `Generate(ctx, messages) (*Message, error)` and `Stream(ctx, messages) (*StreamReader, error)`. OpenAI, Ollama, Claude -- all implement it. Your agent code talks to the interface, not the provider.
-  - The four Lambda paradigms (`InvokableLambda`, `StreamableLambda`, `CollectableLambda`, `TransformableLambda`) map to service interaction patterns. If you know gRPC's four modes, you already know these.
-  - In eino-docs-mcp, the same pattern exists: `QdrantStorage` implements a storage interface, `Embedder` wraps OpenAI. Each can be tested independently with mocks.
-- **CTA:** The Medium article shows how to build a mock ChatModel for deterministic testing. If you've ever struggled with testing code that calls external APIs, this pattern will change how you think about it.
+  - Go interfaces are satisfied implicitly. If your struct has the right methods, it satisfies the interface. Eino uses this everywhere: `BaseChatModel` is an interface. OpenAI, Ollama, and Claude all implement it. Your code talks to the interface.
+  - The Smart Commit Reviewer now accepts `BaseChatModel` in its constructor. Swap providers by changing one line of initialization code. The entire review pipeline stays the same.
+  - I added structured output: `NewMessageJSONParser` parses the LLM's text response into a typed `ReviewResult` struct. No more string parsing.
+  - I wrote a `MockChatModel` for testing. It satisfies `BaseChatModel`, returns predetermined responses, costs nothing, and runs in milliseconds. My tests are deterministic.
+- **CTA:** The Medium article shows the full pattern: interface-based providers, structured output parsing, and mock-based testing. If you have ever struggled with testing code that calls external APIs, this changes everything.
 
 ### Medium Article
 
-- **Title:** Go Interfaces for AI Agents: Swappable Providers, Testable Code, and the Power of Implicit Satisfaction
+- **Title:** Go Interfaces for AI Agents: Swappable Providers, Structured Output, and Testable Code
 - **Outline:**
-  1. **Go Interfaces 101** -- For readers who use interfaces but haven't internalized the pattern: implicit satisfaction, small interfaces at the consumer side, the "accept interfaces, return structs" principle.
-  2. **Eino's Component Interface Hierarchy** -- `BaseChatModel` (Generate + Stream), `ToolCallingChatModel` (adds WithTools), `InvokableTool` (Info + InvokableRun), `Retriever` (Retrieve). Show actual interface definitions from Eino source.
-  3. **Swappable Providers in Practice** -- Code walkthrough: configuring `openai.NewChatModel()` vs `ollama.NewChatModel()`. Same interface, different implementations. The orchestration code never changes.
-  4. **Testing with Interface Mocks** -- Build a mock `ChatModel` that returns predetermined responses. Use it in tests for deterministic agent behavior. No real API calls, no flaky tests, no cost.
-  5. **The Four Lambda Paradigms** -- `InvokableLambda` (sync), `StreamableLambda` (server-streaming), `CollectableLambda` (client-streaming), `TransformableLambda` (bidirectional). Map each to a gRPC interaction pattern.
-  6. **From eino-docs-mcp to Eino Interfaces** -- How the project's architecture (raw OpenAI client, raw Qdrant client) could adopt Eino's interfaces, gaining composability with the broader ecosystem.
+  1. **Go Pattern: Implicit Interface Satisfaction** -- No `implements` keyword. If the methods match, it satisfies the interface. This is dependency injection without a framework.
+  2. **Eino's Component Interfaces** -- `BaseChatModel` (Generate + Stream), `ToolCallingChatModel` (adds WithTools), `InvokableTool`, `Retriever`. The interface hierarchy explained.
+  3. **Applying to the Commit Reviewer** -- `NewReviewer(model model.BaseChatModel)` accepts any provider. `openai.NewChatModel()` or `ollama.NewChatModel()` -- same interface.
+  4. **Structured Output with NewMessageJSONParser** -- Parse LLM text into `ReviewResult{Issues []Issue, Summary string, Score int}`. Type-safe agent outputs.
+  5. **Building It: Mock-Based Testing** -- Write a `MockChatModel` that returns fixed JSON. Test the review pipeline deterministically. No API calls, no flaky tests, no cost.
+  6. **Building a Chain** -- `compose.NewChain` wires template -> model -> parser into a compiled pipeline. The chain enforces type compatibility at each step.
+  7. **What I Learned** -- Go interfaces are the foundation of composable agent systems. The moment I could swap providers and test with mocks, the codebase felt production-ready.
 - **Estimated Word Count:** 2000-2200
 - **Code Examples:**
   ```go
-  // Go Pattern: Implicit interface satisfaction
-  // Eino's ChatModel interface
+  // Go Pattern: implicit interface satisfaction
   type BaseChatModel interface {
       Generate(ctx context.Context, input []*schema.Message, opts ...Option) (*schema.Message, error)
       Stream(ctx context.Context, input []*schema.Message, opts ...Option) (*schema.StreamReader[*schema.Message], error)
   }
-
   // OpenAI satisfies it:
   chatModel, _ := openai.NewChatModel(ctx, &openai.ChatModelConfig{Model: "gpt-4o"})
   // Ollama satisfies it too:
-  chatModel, _ := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{Model: "llama2"})
-  // Your code talks to BaseChatModel. It never knows which provider is behind it.
+  chatModel, _ := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{Model: "llama3"})
   ```
   ```go
-  // Go Pattern: Mock for testing
-  type MockChatModel struct {
-      response *schema.Message
-  }
+  // Mock for deterministic testing
+  type MockChatModel struct{ response *schema.Message }
   func (m *MockChatModel) Generate(ctx context.Context, input []*schema.Message, opts ...model.Option) (*schema.Message, error) {
       return m.response, nil // deterministic, free, fast
   }
+  func (m *MockChatModel) Stream(ctx context.Context, input []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
+      return schema.StreamReaderFromArray([]*schema.Message{m.response}), nil
+  }
+  ```
+  ```go
+  // Eino Chain: template -> model -> parser
+  chain, _ := compose.NewChain[map[string]any, *schema.Message]().
+      AppendChatTemplate(reviewTemplate).
+      AppendChatModel(chatModel). // any BaseChatModel implementation
+      Compile(ctx)
+  result, _ := chain.Invoke(ctx, map[string]any{"diff": diffContent})
   ```
 
 ### Eino Documentation References
@@ -248,68 +269,69 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 - [ChatModel Guide](https://www.cloudwego.io/docs/eino/core_modules/components/chat_model_guide/)
 - [ToolsNode Guide](https://www.cloudwego.io/docs/eino/core_modules/components/tools_node_guide/)
 - [Lambda Guide](https://www.cloudwego.io/docs/eino/core_modules/components/lambda_guide/)
-- [Retriever Guide](https://www.cloudwego.io/docs/eino/core_modules/components/retriever_guide/)
+- [Chain & Graph Introduction](https://www.cloudwego.io/docs/eino/core_modules/chain_and_graph_orchestration/chain_graph_introduction/)
 
 ---
 
-## Phase 2: Concurrent Thinking (Weeks 4-6)
+## Phase 2: Concurrent Thinking (Weeks 4-6) -- Arc 2: Live Code Explainer
 
 ---
 
 ## Week 4: Your Agent Needs a Graph, Not a Script
 
 **Phase:** Concurrent Thinking
-**Go Pattern You'll Learn:** Graph-based workflow orchestration -- modeling computation as nodes and edges.
-**Eino Capability You'll Learn:** `compose.NewChain`, `compose.NewGraph`, `compose.NewWorkflow` -- three levels of orchestration.
+**Prototype:** Live Code Explainer -- Graph Pipeline (Starting a new build)
+**Go Pattern You'll Learn:** Graph/DAG orchestration -- modeling computation as nodes and edges with conditional branching.
+**Eino Capability You'll Learn:** `compose.NewGraph`, `AddChatModelNode`, `AddLambdaNode`, `AddEdge`, `NewGraphBranch` for conditional routing.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** Your Agent Needs a Graph, Not a Script
+- **Title:** I Stopped Writing Scripts and Started Building Graphs for My Agent
 - **Hook:**
-  A 200-line function called `runAgent()`.
-  4 LLM calls. 3 conditional branches. 2 retry loops. Nested error handling.
-  This is what happens when you treat agents as scripts.
+  A 200-line function called `explainCode()`.
+  3 LLM calls. 2 conditional branches. Nested error handling everywhere.
+  Then I rewired it as an Eino Graph. 40 lines. Same logic. Cleaner error handling.
 - **Key Arguments:**
-  - Linear scripts break the moment you need branching, parallel execution, or cycles. Graph orchestration solves this -- the same reason Airflow and Temporal use DAGs.
-  - Eino provides three levels: `compose.NewChain` (sequential, like middleware), `compose.NewGraph` (directed graph, supports cycles), `compose.NewWorkflow` (DAG with field-level data mapping).
-  - The key learning: a Graph compiles to a `Runnable` -- an opaque execution unit. You define the topology; the framework optimizes execution.
-  - `compose.START` and `compose.END` are explicit entry/exit points. `AddEdge` declares dependencies. The graph enforces type compatibility at compile time.
-- **CTA:** The code for this article includes a working Eino graph: prompt -> model -> tool call -> response. Clone it and compare the clarity against a linear script doing the same thing.
+  - The Live Code Explainer accepts a code snippet and produces a multi-part explanation: language detection, explanation at the right level (beginner vs. advanced), and tailored examples. This requires branching.
+  - Eino's `compose.NewGraph` models this as nodes and edges. `AddChatModelNode` for LLM calls, `AddLambdaNode` for custom logic, `AddEdge` for data flow, `NewGraphBranch` for conditional routing.
+  - The graph compiles to a `Runnable`. You define the topology; the framework handles execution order and error propagation.
+  - The mental shift: stop thinking in sequence. Start thinking in data flow. The graph is the agent's architecture diagram -- but it actually executes.
+- **CTA:** This week I started a new prototype: a Live Code Explainer built on Eino Graphs. The Medium article shows the full build, from graph construction to conditional branching.
 
 ### Medium Article
 
-- **Title:** Graph Orchestration for AI Agents: Chains, Graphs, and Workflows in Go with Eino
+- **Title:** Graph Orchestration for AI Agents: Building a Live Code Explainer with Eino
 - **Outline:**
-  1. **The Script Problem** -- Why linear agent code becomes unmaintainable.
-  2. **Go Pattern: Graphs as Data Structures** -- How to think about computation as a directed graph. Nodes are operations, edges are data flow. Compilation step = optimization.
-  3. **Three Levels of Orchestration** -- Chain (sequential), Graph (cyclic, most flexible), Workflow (DAG with field mapping). When to use each.
-  4. **Building a Chain** -- `compose.NewChain[map[string]any, *schema.Message]()` with `AppendChatTemplate`, `AppendChatModel`. Show `Compile(ctx)` producing a `Runnable`.
-  5. **Building a Graph** -- `compose.NewGraph[string, *schema.Message]()`. `AddChatModelNode`, `AddToolsNode`, `AddEdge`. Conditional branching with `NewGraphBranch`.
-  6. **State Management in Graphs** -- `compose.WithGenLocalState` for graph-scoped state. `ProcessState` for state access within nodes.
-  7. **Why This Matters for Agents** -- Agents branch (tool calls depend on LLM output), agents loop (ReAct pattern), agents parallelize (multiple tools at once). Graphs model all of this.
+  1. **The Script Problem** -- Why linear agent code becomes unmaintainable when you need branching and parallelism.
+  2. **Go Pattern: Graphs as Data Structures** -- Thinking about computation as a directed graph. Nodes are operations, edges are data flow. Compilation = validation + optimization.
+  3. **Three Levels of Orchestration** -- Chain (sequential), Graph (general directed graph, supports cycles), Workflow (DAG with field mapping). When to use each.
+  4. **Building It: Live Code Explainer** -- The Eino Graph: language detector Lambda -> ChatModel explanation -> beginner/advanced branch -> merge Lambda. `compose.START` and `compose.END`.
+  5. **Conditional Branching** -- `NewGraphBranch` with a `GraphBranchCondition` function. The branch decision runs at runtime, routing to different node paths.
+  6. **What I Learned** -- The graph is not overhead; it is clarity. Once you wire nodes and edges, the execution order is obvious. Error propagation is automatic.
 - **Estimated Word Count:** 2200-2500
 - **Code Examples:**
   ```go
-  // Chain: sequential prompt -> model pipeline
-  chain, _ := compose.NewChain[map[string]any, *schema.Message]().
-      AppendChatTemplate(template).
-      AppendChatModel(model).
-      Compile(ctx)
-  result, _ := chain.Invoke(ctx, map[string]any{"question": "What is Eino?"})
-  ```
-  ```go
-  // Graph: prompt -> model -> conditional tool call -> response
+  // Eino Graph: code explainer with conditional branching
   graph := compose.NewGraph[string, *schema.Message]()
-  graph.AddLambdaNode("format", formatLambda)
-  graph.AddChatModelNode("model", chatModel)
-  graph.AddToolsNode("tools", toolsNode)
-  graph.AddEdge(compose.START, "format")
-  graph.AddEdge("format", "model")
-  graph.AddEdge("model", "tools")
-  graph.AddEdge("tools", compose.END)
+  graph.AddLambdaNode("detect", detectLanguageLambda)
+  graph.AddChatModelNode("explain", chatModel)
+  graph.AddLambdaNode("beginner", beginnerExamplesLambda)
+  graph.AddLambdaNode("advanced", advancedExamplesLambda)
+  graph.AddLambdaNode("merge", mergeLambda)
+
+  graph.AddEdge(compose.START, "detect")
+  graph.AddEdge("detect", "explain")
+  graph.AddBranch("explain", compose.NewGraphBranch(branchCondition, map[string]bool{
+      "beginner": true, "advanced": true,
+  }))
+  graph.AddEdge("beginner", "merge")
+  graph.AddEdge("advanced", "merge")
+  graph.AddEdge("merge", compose.END)
+
   runnable, _ := graph.Compile(ctx)
+  result, _ := runnable.Invoke(ctx, codeSnippet)
   ```
 
 ### Eino Documentation References
@@ -324,61 +346,65 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 ## Week 5: Channels, Pipes, and Token Streaming
 
 **Phase:** Concurrent Thinking
-**Go Pattern You'll Learn:** Channels and the producer-consumer pattern for managing data flow between concurrent operations.
-**Eino Capability You'll Learn:** `schema.Pipe`, `StreamReader`, and the four streaming paradigms.
+**Prototype:** Live Code Explainer -- Streaming (Continuing from last week's Live Code Explainer)
+**Go Pattern You'll Learn:** Channels and the producer-consumer pattern. Fan-out with `StreamReader.Copy`. Server-Sent Events.
+**Eino Capability You'll Learn:** `schema.Pipe`, `StreamReader`, `StreamWriter`, `Stream` method on ChatModel, `StreamableLambda`.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** Token Streaming Is Just Go Channels With Better Marketing
+- **Title:** Token Streaming Is Just Go Channels with Better Marketing
 - **Hook:**
-  Every time you see a chatbot typing token-by-token, you're watching a producer-consumer system.
-  The LLM produces. The UI consumes. And you need flow control between them.
-  Go channels were built for exactly this.
+  My code explainer now streams the explanation token-by-token to the browser.
+  The trick? `schema.Pipe` is just a typed Go channel pair.
+  If you understand `make(chan string, 10)`, you understand streaming.
 - **Key Arguments:**
-  - Streaming in AI is the producer-consumer problem. LLM = producer, UI = consumer. Go channels = flow control.
-  - Eino's `schema.Pipe[T](capacity)` creates a typed channel pair (`StreamReader[T]` + `StreamWriter[T]`). The capacity parameter IS backpressure.
-  - Four streaming paradigms map to four interaction patterns: Invoke (request-response), Stream (server-streaming), Collect (client-streaming), Transform (bidirectional). These are the same four gRPC patterns.
-  - Automatic conversions (Auto Box, Auto Concatenate, Auto Merge, Auto Copy) handle the common cases where streaming and non-streaming components connect.
-- **CTA:** The Medium article teaches Go channels from basics, then shows how Eino's streaming model is channels in disguise. If you've used `make(chan T)` but never `make(chan T, capacity)`, this one is for you.
+  - I upgraded the Live Code Explainer to stream LLM output to the browser via SSE. The user sees the explanation appear in real time -- no waiting for the full response.
+  - Eino's `schema.Pipe[T](capacity)` creates a `StreamReader[T]` + `StreamWriter[T]` pair. The capacity parameter IS backpressure. `writer.Send(chunk, nil)` blocks when the buffer is full. `reader.Recv()` blocks when empty. Exactly like Go channels.
+  - Fan-out with `reader.Copy(2)`: one copy goes to the SSE endpoint, the other to a token counter. Each consumer reads at its own pace.
+  - Four streaming paradigms: Invoke (sync), Stream (server-streaming), Collect (client-streaming), Transform (bidirectional). These map to the four gRPC interaction patterns.
+- **CTA:** The Medium article teaches Go channels from basics, then shows how Eino streaming is channels in disguise. If you've used `make(chan T)` but never thought about backpressure, this one is for you.
 
 ### Medium Article
 
-- **Title:** Go Channels to Eino Streams: Understanding AI Token Streaming Through Go's Concurrency Primitives
+- **Title:** Go Channels to Eino Streams: Building Real-Time Token Streaming for AI Agents
 - **Outline:**
-  1. **Go Channels from Basics** -- `make(chan T)` vs `make(chan T, capacity)`. Blocking sends and receives. Why buffered channels provide backpressure. The `for range` pattern.
-  2. **The Producer-Consumer Pattern** -- A goroutine producing data, another consuming. How channels coordinate without shared state. The `close()` signal.
-  3. **Eino's StreamReader and Pipe** -- `schema.Pipe[T](capacity)` = typed channel pair. `reader.Recv()` = blocking receive. `writer.Send()` = blocking send. `writer.Close()` = signal completion.
-  4. **The Four Paradigms** -- Invoke, Stream, Collect, Transform. Each mapped to its Go channel equivalent and agent use case.
-  5. **Building a Streaming Pipeline** -- Chain that prompts, streams model output, transforms the stream, and delivers token-by-token.
-  6. **Why Agents Need Streaming** -- User experience (time-to-first-token), cost control (cancel mid-stream), multi-consumer fan-out (log + display + filter simultaneously).
+  1. **Go Pattern: Channels from Basics** -- `make(chan T)` vs. `make(chan T, capacity)`. Blocking sends and receives. Why buffered channels provide backpressure. The `close()` signal.
+  2. **Go Pattern: Producer-Consumer** -- A goroutine producing data, another consuming. How channels coordinate without shared state.
+  3. **Eino's StreamReader and Pipe** -- `schema.Pipe[T](capacity)` = typed channel pair. `reader.Recv()` = blocking receive. `writer.Send()` = blocking send. `writer.Close()` = completion signal.
+  4. **Fan-Out with StreamReader.Copy** -- `reader.Copy(2)` creates two independent readers. SSE writer + token counter, each consuming independently.
+  5. **Building It: Streaming Code Explainer** -- Upgrade the Live Code Explainer. Use `chatModel.Stream(ctx, messages)` instead of `Generate`. Write an SSE handler with `http.Flusher`. Fan out to a token counter.
+  6. **What I Learned** -- Streaming is not complex. It is the producer-consumer pattern applied to LLM output. Once you see `Pipe` as a typed channel, everything clicks.
 - **Estimated Word Count:** 2000-2300
 - **Code Examples:**
   ```go
   // Go Pattern: buffered channels for producer-consumer
-  ch := make(chan string, 10) // capacity = backpressure buffer
+  ch := make(chan string, 10)
   go func() {
       defer close(ch)
-      for _, token := range tokens {
-          ch <- token // blocks when buffer full
-      }
+      for _, token := range tokens { ch <- token }
   }()
-  for token := range ch {
-      fmt.Print(token) // consumes at own pace
-  }
+  for token := range ch { fmt.Print(token) }
   ```
   ```go
-  // Eino Connection: schema.Pipe is a typed channel pair
+  // Eino: schema.Pipe is a typed channel pair
   reader, writer := schema.Pipe[*schema.Message](10)
   go func() {
       defer writer.Close()
-      writer.Send(chunk, nil) // same blocking semantics as channels
+      writer.Send(chunk, nil) // blocks when buffer full
   }()
   for {
-      chunk, err := reader.Recv() // same blocking receive as channels
+      chunk, err := reader.Recv() // blocks when empty
       if err != nil { break }
   }
+  ```
+  ```go
+  // Fan-out: SSE + token counter from one stream
+  streamReader, _ := chatModel.Stream(ctx, messages)
+  copies := streamReader.Copy(2)
+  go writeSSE(w, copies[0])   // browser consumer
+  go countTokens(copies[1])   // metrics consumer
   ```
 
 ### Eino Documentation References
@@ -389,49 +415,66 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 ---
 
-## Week 6: Go Generics Saved Me From a Runtime Crash
+## Week 6: Go Generics Saved Me from a Runtime Crash
 
 **Phase:** Concurrent Thinking
-**Go Pattern You'll Learn:** Generics (Go 1.18+) for compile-time type safety in composed systems.
-**Eino Capability You'll Learn:** Type-safe graphs with `compose.NewGraph[I, O]()`, Workflow field mapping, `ToolInfo` schema generation.
+**Prototype:** Live Code Explainer -- Type Safety (Continuing from last week's Live Code Explainer)
+**Go Pattern You'll Learn:** Go generics for compile-time type safety. `compose.NewWorkflow` with field mapping.
+**Eino Capability You'll Learn:** Type-parameterized workflows, `MapFields`, `ToField`, `FromField`, `NewParamsOneOfByParams`, tool calling with `ToolCallingChatModel`.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** Go Generics Caught a Bug Before My Agent Shipped
+- **Title:** Go Generics Caught a Bug Before My Agent Hit Production
 - **Hook:**
-  I connected a Retriever node to a ChatModel node in an Eino graph.
-  The compiler said no. The types didn't match.
-  That bug would have been a runtime crash in production.
+  I connected a Retriever node to a ChatModel node in an Eino Workflow.
+  The compiler said no. The output type didn't match the expected input.
+  That bug would have been a runtime crash in production. The compiler caught it for free.
 - **Key Arguments:**
-  - Eino uses Go generics to parameterize graphs: `compose.NewGraph[InputType, OutputType]()`. When you add nodes and edges, the compiler verifies type compatibility.
-  - Workflow field mapping: `compose.MapFields("src", "dst")` provides typed data routing between nodes with different struct shapes. Type changes propagate as compile errors, not runtime crashes.
-  - `schema.NewParamsOneOfByParams()` generates JSONSchema from Go types. Tool parameter schemas derived from structs, not hand-written JSON.
-  - If you haven't used Go generics much, this is a great place to start: the constraints are clear and the benefit is immediate.
-- **CTA:** The Medium article teaches Go generics through Eino's type-safe composition. If you've been avoiding generics, this practical example will change your mind.
+  - I refactored the Live Code Explainer to use typed composition: `compose.NewWorkflow[ExplainRequest, ExplainResponse]()`. Every node boundary is type-checked at compile time.
+  - `MapFields("CodeSnippet", "Content")` provides typed data routing between nodes with different struct shapes. A typo in the field name is a compile error, not a runtime nil pointer.
+  - Added tool calling: the explainer can invoke a "run code" tool to test the code snippet. `NewParamsOneOfByParams` generates JSONSchema from Go type definitions.
+  - Deliberately broke a type connection to demonstrate the compile error. This is the article's central illustration: the Go compiler as a safety net for agent composition.
+- **CTA:** The Medium article teaches Go generics through Eino's type-safe workflows, with a deliberate type-mismatch demo. If you've been avoiding generics, this practical use case will change your mind.
 
 ### Medium Article
 
-- **Title:** Go Generics for AI Agents: Compile-Time Type Safety in Eino's Graph Orchestration
+- **Title:** Go Generics for AI Agents: Compile-Time Safety in Eino's Workflow Orchestration
 - **Outline:**
-  1. **Go Generics Quick Start** -- For readers who haven't used generics: type parameters, constraints, when to use them. Start simple: `func Map[T, U any](slice []T, f func(T) U) []U`.
-  2. **Generic Graphs** -- `compose.NewGraph[I, O]()`. How type parameters flow through the graph. Type checking at `AddEdge` time.
-  3. **Workflow Field Mapping** -- `MapFields`, `ToField`, `FromField`, `MapFieldPaths`. Typed data routing. Static values with `SetStaticValue`.
-  4. **Tool Parameter Schemas from Go Types** -- `schema.NewParamsOneOfByParams()` generates JSONSchema 2020-12 from Go structs. The `ToolInfo` structure.
-  5. **The Lambda Type System** -- `compose.InvokableLambda(func(ctx, I) (O, error))` enforces input/output types.
-  6. **Why This Matters for Agents** -- Agent workflows are composed from many steps. A type mismatch between step 3 and step 4 causes a failure at runtime when a user is waiting. Compile-time checking eliminates this entire class of bugs.
+  1. **Go Pattern: Generics Quick Start** -- Type parameters, constraints, `any`. A simple example: `func Map[T, U any](slice []T, f func(T) U) []U`.
+  2. **Generic Workflows** -- `compose.NewWorkflow[ExplainRequest, ExplainResponse]()`. How type parameters flow through the workflow.
+  3. **Field Mapping** -- `MapFields`, `ToField`, `FromField`. Typed data routing between nodes with different struct shapes. Compare with `map[string]any`.
+  4. **Tool Calling** -- `ToolCallingChatModel.WithTools(tools)`. `NewParamsOneOfByParams` for JSONSchema generation from Go types. Wiring tools into the workflow.
+  5. **Building It: Type-Safe Code Explainer** -- Refactor the graph to a workflow. Add a "run code" tool. Show the compile error when types mismatch.
+  6. **What I Learned** -- Generics in Eino are not academic. They prevent a specific, common class of bugs: wiring the wrong output to the wrong input. The verbosity trade-off is worth it.
 - **Estimated Word Count:** 1800-2200
 - **Code Examples:**
   ```go
-  // Go Generics: type-safe graph composition
-  graph := compose.NewGraph[string, *schema.Message]()
-  graph.AddChatTemplateNode("prompt", template)
-  graph.AddChatModelNode("model", chatModel)
-  graph.AddEdge(compose.START, "prompt")
-  graph.AddEdge("prompt", "model")
-  graph.AddEdge("model", compose.END)
-  runnable, _ := graph.Compile(ctx) // type mismatch? compile error.
+  // Type-safe Workflow composition
+  type ExplainRequest struct { Code string; Level string }
+  type ExplainResponse struct { Explanation string; Examples []string }
+
+  workflow := compose.NewWorkflow[ExplainRequest, ExplainResponse]()
+  workflow.AddChatModelNode("explain", chatModel)
+  workflow.AddLambdaNode("format", formatLambda)
+  // Field mapping: typed data routing
+  workflow.AddEnd("format",
+      compose.MapFields("Explanation", "Explanation"),
+      compose.MapFields("Examples", "Examples"),
+  )
+  runnable, _ := workflow.Compile(ctx)
+  ```
+  ```go
+  // Tool definition with Go types
+  toolInfo := &schema.ToolInfo{
+      Name: "run_code",
+      Desc: "Execute a code snippet and return the output",
+      ParamsOneOf: schema.NewParamsOneOfByParams(map[string]*schema.ParameterInfo{
+          "code":     {Type: schema.String, Desc: "The code to execute", Required: true},
+          "language": {Type: schema.String, Desc: "Programming language", Required: true},
+      }),
+  }
   ```
 
 ### Eino Documentation References
@@ -442,72 +485,81 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 ---
 
-## Phase 3: Production Patterns (Weeks 7-9)
+## Phase 3: Production Patterns (Weeks 7-9) -- Arc 3: Production RAG Service
 
 ---
 
 ## Week 7: You Can't Fix What You Can't See: Agent Observability
 
 **Phase:** Production Patterns
-**Go Pattern You'll Learn:** Callback patterns for cross-cutting concerns (logging, tracing, metrics) without modifying business logic.
-**Eino Capability You'll Learn:** `callbacks.Handler`, `RunInfo`, injection at global/graph/node levels, Langfuse integration.
+**Prototype:** Production RAG Service -- Observability (Starting a new build)
+**Go Pattern You'll Learn:** Callback/middleware pattern for cross-cutting concerns. Structured logging with `log/slog`.
+**Eino Capability You'll Learn:** `callbacks.Handler`, `callbacks.NewHandlerBuilder`, `RunInfo`, injection at global/graph/node levels.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** You Can't Fix an Agent You Can't See
+- **Title:** My Agent Gave Wrong Answers for 6 Hours. No Errors in the Logs.
 - **Hook:**
-  My agent returned the wrong answer for 6 hours.
-  No errors in logs. HTTP 200 on every response.
-  The problem? It was calling the wrong tool and getting valid-but-useless results.
+  My RAG service returned wrong answers for 6 hours.
+  No errors. HTTP 200 on every response.
+  The problem: it was retrieving irrelevant documents. Without observability into each pipeline stage, I was blind.
 - **Key Arguments:**
-  - Agents fail differently from traditional services. They produce correct-shaped wrong answers. Without observability into the reasoning chain, you are blind.
-  - Eino's callback system: `Handler` interface with `OnStart`, `OnEnd`, `OnError` -- injected at global, graph, or node level without changing agent code.
-  - `RunInfo` carries `Name`, `Type`, and `Component` metadata. Three dimensions to filter and aggregate traces.
-  - The Go pattern: callbacks are the same concept as HTTP middleware or gRPC interceptors -- cross-cutting concerns that wrap operations without modifying them.
-- **CTA:** The Medium article shows how to instrument an Eino agent with callbacks. After building this, you will never deploy an agent without observability again.
+  - This week I started building a Production RAG Service -- a system that embeds documentation, retrieves relevant chunks, and generates answers with citations. The pipeline has 4 stages. Any stage can silently produce bad results.
+  - Eino's callback system solves this: `callbacks.NewHandlerBuilder().OnStartFn(...).OnEndFn(...).OnErrorFn(...).Build()`. Inject handlers at global, graph, or node level without changing the pipeline code.
+  - `RunInfo` carries component name, type, and metadata. You can filter traces by "all ChatModel calls" or "the specific retriever node."
+  - The Go pattern: this IS middleware. The same concept as HTTP middleware or gRPC interceptors, applied to agent pipeline stages.
+- **CTA:** The Medium article shows how to instrument an Eino RAG pipeline with callbacks. After building this, you will never deploy an agent without observability again.
 
 ### Medium Article
 
 - **Title:** Observability for AI Agents: The Callback Pattern from Go Middleware to Eino Tracing
 - **Outline:**
-  1. **The Go Pattern: Callbacks and Middleware** -- How HTTP middleware works in Go (wrapping handlers). The same pattern for any operation: before/after/error hooks.
-  2. **Why Agents Need Special Observability** -- The invisible failure problem. How to detect "correct-shaped wrong answers."
-  3. **Eino's Callback Architecture** -- `Handler` interface, five methods. `RunInfo` struct. `callbacks.NewHandlerBuilder()` for quick handler creation.
-  4. **Three Injection Levels** -- Global, graph-level, node-level. Code for each.
-  5. **Building Custom Handlers** -- Token usage tracking, latency measurement, error logging.
-  6. **Production Integration: Langfuse** -- Eino's Langfuse callback implementation for production trace visualization.
-  7. **The eino-docs-mcp Gap** -- Honest: the project currently uses basic logging. What adding callbacks would look like.
+  1. **Go Pattern: Callbacks as Middleware** -- How HTTP middleware works in Go (wrapping handlers). The same pattern for any operation: before/after/error hooks.
+  2. **Why Agents Need Special Observability** -- Agents produce "correct-shaped wrong answers." Traditional error monitoring catches HTTP 500s, not irrelevant retrieval results.
+  3. **Building It: Production RAG Service** -- Eino Graph: embed query -> retrieve documents -> format context -> generate answer. All instrumented with callbacks.
+  4. **Eino's Callback Architecture** -- `Handler` interface, `NewHandlerBuilder`, five callback methods. `RunInfo` struct.
+  5. **Three Injection Levels** -- Global (`AppendGlobalHandlers`), graph-level (`WithCallbacks` at compile), node-level (`WithCallbacks` at runtime).
+  6. **Custom Handlers** -- Latency measurement: store `time.Now()` in `OnStart`, compute duration in `OnEnd`. Token usage extraction from `model.CallbackOutput`.
+  7. **What I Learned** -- Observability is not optional for agents. The callback system is manual but powerful. You instrument exactly what you need.
 - **Estimated Word Count:** 2000-2300
 - **Code Examples:**
   ```go
-  // Eino callback handler
+  // Eino callback handler for latency + token tracking
   handler := callbacks.NewHandlerBuilder().
       OnStartFn(func(ctx context.Context, info *callbacks.RunInfo, input callbacks.CallbackInput) context.Context {
-          log.Printf("[%s/%s] started", info.Name, info.Type)
-          return context.WithValue(ctx, "start_time", time.Now())
+          slog.Info("component started", "name", info.Name, "type", info.Type)
+          return context.WithValue(ctx, startTimeKey, time.Now())
       }).
       OnEndFn(func(ctx context.Context, info *callbacks.RunInfo, output callbacks.CallbackOutput) context.Context {
-          start := ctx.Value("start_time").(time.Time)
-          log.Printf("[%s/%s] completed in %v", info.Name, info.Type, time.Since(start))
+          start := ctx.Value(startTimeKey).(time.Time)
+          slog.Info("component completed", "name", info.Name, "duration", time.Since(start))
+          return ctx
+      }).
+      OnErrorFn(func(ctx context.Context, info *callbacks.RunInfo, err error) context.Context {
+          slog.Error("component failed", "name", info.Name, "error", err)
           return ctx
       }).
       Build()
+  // Inject globally: all components in all graphs get this handler
+  callbacks.AppendGlobalHandlers(handler)
   ```
 
 ### Eino Documentation References
 
 - [Callback Manual](https://www.cloudwego.io/docs/eino/core_modules/chain_and_graph_orchestration/callback_manual/)
-- [Ecosystem Integration - Callbacks](https://www.cloudwego.io/docs/eino/ecosystem_integration/)
+- [Retriever Guide](https://www.cloudwego.io/docs/eino/core_modules/components/retriever_guide/)
+- [Embedding Guide](https://www.cloudwego.io/docs/eino/core_modules/components/embedding_guide/)
 
 ---
 
 ## Week 8: Making Agents Fail Gracefully
 
 **Phase:** Production Patterns
-**Go Pattern You'll Learn:** Circuit breakers (`sony/gobreaker`), exponential backoff (`cenkalti/backoff`), and error classification.
-**Eino Capability You'll Learn:** `ModelRetryConfig`, `UnknownToolsHandler`, `ToolCallMiddlewares`.
+**Prototype:** Production RAG Service -- Fault Tolerance (Continuing from last week's Production RAG Service)
+**Go Pattern You'll Learn:** Circuit breakers (`sony/gobreaker`), exponential backoff (`cenkalti/backoff`), graceful degradation, error classification.
+**Eino Capability You'll Learn:** `NewGraphBranch` for fallback routing, `InvokableLambda` for error detection, callback-based health monitoring.
 
 ---
 
@@ -515,85 +567,88 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 - **Title:** Your Agent Will Fail. Here's How to Make It Fail Well.
 - **Hook:**
-  OpenAI returned a 429. My agent retried with exponential backoff.
+  OpenAI returned a 429. My RAG service retried with exponential backoff.
   After 3 failures, the circuit breaker tripped.
-  The fallback model kicked in. Users never noticed.
+  It fell back to keyword search. The answer was worse, but the user got a response in 2 seconds instead of a timeout.
 - **Key Arguments:**
-  - LLM APIs are unreliable: rate limits, variable latency, provider outages. If your agent does not handle these, it is a demo.
-  - eino-docs-mcp already implements retry with backoff: `cenkalti/backoff/v4` with context-aware cancellation and permanent error detection.
-  - Eino's ADK adds agent-specific resilience: `UnknownToolsHandler` for hallucinated tool calls, `ToolCallMiddlewares` for JSON fix and error recovery.
-  - The Go pattern: wrap unreliable dependencies with retry + circuit breaker. Same pattern as protecting any external service call.
-- **CTA:** The Medium article includes a complete fault-tolerance pattern. These are the patterns that separate demos from products.
+  - LLM APIs are unreliable: rate limits, variable latency, outages. If your agent does not handle these, it is a demo.
+  - I wrapped the Production RAG Service in three circuit breakers: one for the embedder, one for the retriever, one for the ChatModel. When a breaker opens, the graph branches to a fallback path.
+  - Degradation chain: Full RAG -> keyword search -> LLM-only (no context) -> cached response -> error message.
+  - The Go patterns are the same as protecting any external service: retry + backoff inside a circuit breaker. `backoff.Permanent(err)` for non-retryable errors.
+- **CTA:** The Medium article includes the full fault-tolerance pattern for a RAG service. These patterns separate demos from products.
 
 ### Medium Article
 
 - **Title:** Fault-Tolerant AI Agents in Go: Retry, Circuit Breakers, and Graceful Degradation
 - **Outline:**
-  1. **The Go Pattern: Circuit Breakers** -- States (Closed, Open, Half-Open), `sony/gobreaker` library, wrapping external calls.
-  2. **The Go Pattern: Exponential Backoff** -- `cenkalti/backoff/v4`, `Permanent()` for non-retryable errors, context-aware retry.
-  3. **Error Classification** -- Sentinel errors, type assertion with `errors.As()`, wrapping with `%w`. From eino-docs-mcp's actual code.
-  4. **Eino's Agent-Specific Resilience** -- `ModelRetryConfig`, `UnknownToolsHandler`, `ToolCallMiddlewares` (JSON fix, error remover).
-  5. **Graceful Degradation Patterns** -- Fallback models, reduced tool sets, cached results.
-  6. **The Cost Dimension** -- Retries cost money. Circuit breakers prevent cost runaway.
+  1. **Go Pattern: Circuit Breakers** -- States (Closed, Open, Half-Open), `sony/gobreaker`, wrapping external calls.
+  2. **Go Pattern: Exponential Backoff** -- `cenkalti/backoff/v4`, `Permanent()` for non-retryable errors, context-aware retry.
+  3. **Error Classification** -- Using `errors.As()` and sentinel errors to distinguish retryable from permanent failures.
+  4. **Building It: Fault-Tolerant RAG** -- Wrap each dependency in a circuit breaker. Use `NewGraphBranch` to route to fallbacks when breakers open.
+  5. **Graceful Degradation** -- Full RAG -> keyword search -> LLM-only -> cached response -> error. Each level trades quality for availability.
+  6. **What I Learned** -- Circuit breakers add complexity but prevent cascading failures. The happy-path overhead is <1ms. The value shows during outages.
 - **Estimated Word Count:** 2200-2500
 
 ### Eino Documentation References
 
 - [ReAct Agent Manual](https://www.cloudwego.io/docs/eino/core_modules/flow_integration_components/react_agent_manual/)
-- [ADK Agent Preview](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_preview/)
 - [ToolsNode Guide](https://www.cloudwego.io/docs/eino/core_modules/components/tools_node_guide/)
+- [Callback Manual](https://www.cloudwego.io/docs/eino/core_modules/chain_and_graph_orchestration/callback_manual/)
 
 ---
 
 ## Week 9: Deploying a Go Agent to Fly.io for Real
 
 **Phase:** Production Patterns
+**Prototype:** Production RAG Service -- Deployment (Continuing from last week's Production RAG Service)
 **Go Pattern You'll Learn:** Graceful shutdown with `signal.NotifyContext`, health check endpoints, multi-stage Docker builds.
-**Eino Capability You'll Learn:** Deployment patterns for Go agent services.
+**Eino Capability You'll Learn:** HTTP deployment patterns, production logging callbacks, environment-based configuration.
 
 ---
 
 ### LinkedIn Post
 
-- **Title:** My Go AI Agent Runs on 512MB of RAM
+- **Title:** My Go AI Agent Runs on 256MB of RAM
 - **Hook:**
-  My Go MCP server runs on Fly.io with 512MB of RAM.
-  It includes a vector database. Total monthly cost: a few dollars.
-  Here's what deploying a Go agent to production actually looks like.
+  My Production RAG Service runs on Fly.io with 256MB of RAM.
+  It includes a vector store, observability callbacks, and circuit breakers.
+  Total cost: a few dollars a month. Here's what deploying a Go agent to production looks like.
 - **Key Arguments:**
-  - eino-docs-mcp: Go MCP server + Qdrant in a single container. Multi-stage Docker build produces a stripped static binary. `fly deploy` and done.
-  - Graceful shutdown: `signal.NotifyContext` catches SIGTERM, cancels all in-flight operations, closes connections cleanly. The 20-second grace period matters for long LLM calls.
-  - Health checks: `/health` endpoint returns JSON with Qdrant connectivity status. Fly.io polls every 15 seconds.
-  - The Go advantage for deployment: static binary, no runtime dependencies, no pip install at deploy time.
-- **CTA:** The full deployment walkthrough is in the Medium article. This is what "production-first" looks like.
+  - I deployed the Production RAG Service to Fly.io. Multi-stage Docker build produces a stripped static binary. `fly deploy` and done.
+  - Graceful shutdown: `signal.NotifyContext` catches SIGTERM, a 20-second grace period lets in-flight LLM calls complete, then `http.Server.Shutdown(ctx)` drains connections.
+  - `/health` endpoint returns JSON with dependency statuses: embedder health, retriever health, ChatModel health. Fly.io auto-restarts on failures.
+  - I deployed a similar service (eino-docs-mcp) earlier this year. Same pattern. Proven to work.
+- **CTA:** The full deployment walkthrough is in the Medium article -- from Dockerfile to fly.toml to first health check. This is what production-first looks like.
 
 ### Medium Article
 
 - **Title:** Deploying a Go AI Agent to Fly.io: Docker, Health Checks, and Graceful Shutdown
 - **Outline:**
-  1. **The Go Pattern: Graceful Shutdown** -- `signal.NotifyContext`, `defer` for cleanup, grace periods. Why agents need longer grace periods than typical services.
-  2. **The Go Pattern: Health Checks** -- HTTP health endpoint with dependency checks. JSON status responses. Integration with orchestrators.
+  1. **Go Pattern: Graceful Shutdown** -- `signal.NotifyContext`, `defer` for cleanup, grace periods. Why agents need longer grace periods than typical services (LLM calls take seconds).
+  2. **Go Pattern: Health Checks** -- HTTP health endpoint with dependency checks. JSON status responses.
   3. **Multi-Stage Docker Build** -- Build stage with `CGO_ENABLED=0`, runtime stage with `debian:12-slim`. Binary stripping.
-  4. **The eino-docs-mcp Deployment** -- `fly.toml` walkthrough, process supervision, persistent volumes for Qdrant.
-  5. **What Production Means for Agents** -- Incremental improvements: structured logging, circuit breakers, metrics, caching.
+  4. **Building It: Deploying the RAG Service** -- `fly.toml` walkthrough. Persistent volumes for the vector store. Process supervision.
+  5. **Lessons from eino-docs-mcp** -- "I deployed a similar service earlier this year. Same pattern: Go binary + vector DB in one container. Here's what I learned about Fly.io grace periods and health check intervals."
+  6. **What I Learned** -- Go's static binary is a deployment advantage. No runtime dependencies, no pip install. The entire deploy is `fly deploy`.
 - **Estimated Word Count:** 2200-2500
 
 ### Eino Documentation References
 
-- [Eino ADK - HTTP SSE Service](https://www.cloudwego.io/docs/eino/eino-cookbook/)
+- [Eino ADK HTTP SSE Service](https://www.cloudwego.io/docs/eino/eino-cookbook/)
 - [Agent Extension](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_extension/)
 
 ---
 
-## Phase 4: Advanced Composition (Weeks 10-12)
+## Phase 4: Advanced Composition (Weeks 10-12) -- Arc 4: Multi-Agent Research Team
 
 ---
 
 ## Week 10: When One Agent Isn't Enough: Coordinating Multiple Agents
 
 **Phase:** Advanced Composition
-**Go Pattern You'll Learn:** Fan-out/fan-in with `errgroup`, structured concurrency, shared state coordination.
-**Eino Capability You'll Learn:** Supervisor pattern, DeepAgents, SessionValues, AgentAsTool.
+**Prototype:** Multi-Agent Research Team -- Coordination (Starting a new build)
+**Go Pattern You'll Learn:** Fan-out/fan-in with `errgroup`, structured concurrency, context isolation, shared state with `sync.Map`.
+**Eino Capability You'll Learn:** ADK `NewChatModelAgent`, `SetSubAgents`, `supervisor.New`, `AddSessionValue`/`GetSessionValue`.
 
 ---
 
@@ -601,33 +656,33 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 - **Title:** Multi-Agent Systems Are Just Distributed Coordination
 - **Hook:**
-  A supervisor agent delegates to three workers.
+  A supervisor agent delegates research to three workers.
   One finishes fast. One times out. One returns garbage.
   This is not an AI problem. This is the exact problem errgroup solves.
 - **Key Arguments:**
   - Multi-agent systems have the same coordination challenges as concurrent Go programs: routing, delegation, aggregation, partial failure.
-  - The Go pattern: `errgroup.WithContext` launches goroutines per worker, first-error cancellation stops the rest. This IS the agent coordination pattern.
-  - Eino provides five composition primitives: SubAgents (autonomous routing), SequentialAgent, ParallelAgent, LoopAgent, AgentAsTool (RPC-style).
-  - `adk.AddSessionValue` provides concurrent-safe cross-agent state -- Go's `sync.Map` for agents.
-- **CTA:** The Medium article walks through building a Supervisor agent with two workers. This is where Go's concurrency model genuinely shines.
+  - I built a Multi-Agent Research Team: a Supervisor coordinates a Researcher (web search), Analyst (structure findings), and Writer (produce report). Eino's ADK `supervisor.New` handles the coordination.
+  - The Go pattern: `errgroup.WithContext` launches goroutines per worker, first-error cancellation stops the rest. `context.WithTimeout` per agent prevents runaway cost.
+  - `AddSessionValue`/`GetSessionValue` provides a concurrent-safe KV store for cross-agent state. Go's `sync.Map` for agents.
+- **CTA:** The Medium article walks through building a multi-agent research assistant from scratch. This is where Go's concurrency model genuinely shines.
 
 ### Medium Article
 
 - **Title:** Multi-Agent Orchestration in Go: From errgroup to Supervisor Agents with Eino
 - **Outline:**
-  1. **The Go Pattern: errgroup for Structured Concurrency** -- `errgroup.WithContext`, `SetLimit`, first-error cancellation. Teach from basics.
-  2. **The Go Pattern: Fan-out/Fan-in** -- Dispatch work to goroutines, collect results. Error handling for partial failures.
-  3. **Why Agents Need This** -- Research requires multiple information sources. Planning requires decomposition. Each step can run concurrently.
-  4. **The Five Composition Primitives** -- SubAgents, SequentialAgent, ParallelAgent, LoopAgent, AgentAsTool. Table mapping each to a Go concurrency pattern.
-  5. **Supervisor Pattern** -- `supervisor.New()` with workers and `DeterministicTransferTo`.
-  6. **Session-Based State Sharing** -- `AddSessionValue`/`GetSessionValue` for cross-agent communication.
-  7. **Honest Assessment** -- When multi-agent is overkill. The cost overhead.
+  1. **Go Pattern: errgroup for Structured Concurrency** -- `errgroup.WithContext`, `SetLimit`, first-error cancellation. Teach from basics.
+  2. **Go Pattern: Fan-out/Fan-in** -- Dispatch work to goroutines, collect results. Error handling for partial failures.
+  3. **Why Agents Need This** -- Research requires multiple information sources. Each source can be queried concurrently.
+  4. **Building It: Multi-Agent Research Team** -- Supervisor + Researcher + Analyst + Writer. `supervisor.New` from Eino's ADK. `NewChatModelAgent` for each specialist.
+  5. **Session-Based State Sharing** -- `AddSessionValue`/`GetSessionValue` for sharing findings between agents.
+  6. **Context Isolation** -- Sub-agents receive only their task, not the full history. Reduces token usage.
+  7. **What I Learned** -- Multi-agent is expensive. Each supervisor routing decision is an LLM call. For simple tasks, a single agent wins.
 - **Estimated Word Count:** 2300-2500
 - **Code Examples:**
   ```go
   // Go Pattern: errgroup for concurrent workers
   g, ctx := errgroup.WithContext(parentCtx)
-  g.SetLimit(3) // max 3 concurrent agents
+  g.SetLimit(3)
   for _, task := range tasks {
       g.Go(func() error { return runAgent(ctx, task) })
   }
@@ -637,24 +692,26 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
   // Eino: Supervisor agent coordinating workers
   system, _ := supervisor.New(ctx, &supervisor.Config{
       Supervisor: supervisorAgent,
-      SubAgents:  []adk.Agent{researcher, writer},
+      SubAgents:  []adk.Agent{researcher, analyst, writer},
   })
+  runner := adk.NewRunner(ctx, &adk.RunnerConfig{Agent: system})
   ```
 
 ### Eino Documentation References
 
 - [ADK Agent Collaboration](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_collaboration/)
 - [Supervisor Agent](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_implementation/supervisor/)
-- [DeepAgents](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_implementation/deepagents/)
 - [ADK ChatModelAgent](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_implementation/chat_model/)
+- [DeepAgents](https://www.cloudwego.io/docs/eino/core_modules/eino_adk/agent_implementation/deepagents/)
 
 ---
 
-## Week 11: Rate Limiting, Checkpointing, and Scaling Agents
+## Week 11: Rate Limiting, Checkpointing, and Human-in-the-Loop
 
 **Phase:** Advanced Composition
-**Go Pattern You'll Learn:** Token bucket rate limiting (`golang.org/x/time/rate`), bounded worker pools, checkpoint/resume.
-**Eino Capability You'll Learn:** `CheckPointStore`, interrupt/resume, `BatchNode`.
+**Prototype:** Multi-Agent Research Team -- Persistence (Continuing from last week's Multi-Agent Research Team)
+**Go Pattern You'll Learn:** Token bucket rate limiting (`golang.org/x/time/rate`), `CheckPointStore` implementation, interrupt/resume.
+**Eino Capability You'll Learn:** `compose.WithCheckPointStore`, `compose.WithCheckPointID`, `WithInterruptBeforeNodes`, `rate.NewLimiter`.
 
 ---
 
@@ -662,34 +719,46 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 - **Title:** The Real Bottleneck in Scaling AI Agents
 - **Hook:**
-  Your agent handles 10 concurrent users fine.
-  At 100, OpenAI rate-limits you. At 1,000, your vector DB falls over.
-  The scaling bottleneck for agents is not your code -- it is your external dependencies.
+  My research team handled 10 queries fine.
+  At 50, OpenAI rate-limited me. At 100, the costs scared me.
+  The scaling bottleneck is not your code. It is your external dependencies.
 - **Key Arguments:**
-  - Agent scaling is unique: the LLM API is the bottleneck. Rate limits are per-account, not per-instance. Horizontal scaling creates shared resource contention.
-  - Go's `golang.org/x/time/rate` provides token bucket rate limiting. `limiter.Wait(ctx)` blocks until permitted, respecting cancellation. Natural backpressure via blocking.
-  - Eino's `CheckPointStore` enables agent state persistence for crash recovery. `compose.WithCheckPointStore(store)` at compile time.
-  - Interrupt/resume for long-running workflows: `compose.Interrupt(ctx, info)` pauses, `compose.Resume(ctx, ids...)` continues.
-- **CTA:** The Medium article is a scaling playbook: rate limiting, checkpointing, and what happens when you go from 10 to 10,000 requests.
+  - I added rate limiting to the Multi-Agent Research Team: `rate.NewLimiter(rate.Limit(10), 20)` -- 10 requests per second with burst of 20. `limiter.Wait(ctx)` blocks until permitted, respecting cancellation.
+  - Checkpointing: `CheckPointStore` saves research session state to disk. If the server crashes mid-research, it resumes from the last checkpoint. Not "start over" -- resume.
+  - Human-in-the-loop: the system pauses before generating the final report, shows the research findings, and waits for human approval. `WithInterruptBeforeNodes("writer")` triggers the pause.
+  - The pattern: bounded worker pools + rate limiting + checkpointing = scalable, resilient, human-supervised agent systems.
+- **CTA:** The Medium article is a scaling playbook: rate limiting, checkpointing, and human-in-the-loop, all in one prototype.
 
 ### Medium Article
 
-- **Title:** Scaling Go AI Agents: Rate Limiting, Checkpointing, and the Shared Resource Problem
+- **Title:** Scaling Go AI Agents: Rate Limiting, Checkpointing, and Human-in-the-Loop with Eino
 - **Outline:**
-  1. **The Go Pattern: Token Bucket Rate Limiting** -- `golang.org/x/time/rate`, `NewLimiter`, `Wait(ctx)`, `Allow()`. Teach from basics.
-  2. **The Go Pattern: Bounded Worker Pools** -- `errgroup.SetLimit(n)`, semaphore channels. Why unbounded concurrency kills agents.
-  3. **Why Agents Need This** -- LLM rate limits, token budgets, cost control. The math: N RPM limit / M calls per request = max concurrent users.
-  4. **CheckPoint-Based State Persistence** -- `CheckPointStore` interface, `WithCheckPointStore`, `WithCheckPointID`. Why checkpointing matters: crash recovery, long-running agents.
-  5. **Interrupt and Resume** -- Static and dynamic interrupts. Human-in-the-loop patterns.
-  6. **Horizontal Scaling Architecture** -- Stateless instances, shared CheckPointStore, distributed rate limiting.
+  1. **Go Pattern: Token Bucket Rate Limiting** -- `golang.org/x/time/rate`, `NewLimiter`, `Wait(ctx)`, `Allow()`. How blocking creates natural backpressure.
+  2. **Go Pattern: CheckPointStore Interface** -- Implementing `Get(ctx, id) ([]byte, bool, error)` and `Set(ctx, id, data) error` with file-based persistence.
+  3. **Building It: Rate-Limited Research Team** -- Add a shared rate limiter across all agents. Each LLM call passes through the limiter.
+  4. **Building It: Crash-Recoverable Sessions** -- `WithCheckPointStore(store)` at graph compile time. `WithCheckPointID(sessionID)` at runtime. File-based implementation.
+  5. **Building It: Human Approval** -- `WithInterruptBeforeNodes("writer")`. An HTTP endpoint accepts approval. The graph resumes from the checkpoint.
+  6. **What I Learned** -- Rate limiting is essential, not optional. Checkpointing turns multi-minute workflows from fragile to resilient. Human-in-the-loop is surprisingly simple with the interrupt/resume pattern.
 - **Estimated Word Count:** 2200-2500
 - **Code Examples:**
   ```go
-  // Go Pattern: rate limiting LLM calls
-  limiter := rate.NewLimiter(rate.Limit(10), 20) // 10 req/s, burst 20
-  func rateLimitedCall(ctx context.Context, model model.BaseChatModel, msgs []*schema.Message) (*schema.Message, error) {
+  // Rate limiting LLM calls
+  limiter := rate.NewLimiter(rate.Limit(10), 20)
+  func rateLimitedGenerate(ctx context.Context, m model.BaseChatModel, msgs []*schema.Message) (*schema.Message, error) {
       if err := limiter.Wait(ctx); err != nil { return nil, err }
-      return model.Generate(ctx, msgs)
+      return m.Generate(ctx, msgs)
+  }
+  ```
+  ```go
+  // CheckPointStore implementation
+  type FileCheckPointStore struct{ dir string }
+  func (s *FileCheckPointStore) Get(ctx context.Context, id string) ([]byte, bool, error) {
+      data, err := os.ReadFile(filepath.Join(s.dir, id+".json"))
+      if errors.Is(err, os.ErrNotExist) { return nil, false, nil }
+      return data, true, err
+  }
+  func (s *FileCheckPointStore) Set(ctx context.Context, id string, data []byte) error {
+      return os.WriteFile(filepath.Join(s.dir, id+".json"), data, 0644)
   }
   ```
 
@@ -703,8 +772,9 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 ## Week 12: 12 Weeks of Learning Go Through AI Agents: What I Know Now
 
 **Phase:** Advanced Composition
-**Go Pattern You'll Learn:** System design synthesis -- composing all patterns into a coherent architecture.
-**Eino Capability You'll Learn:** Full Eino stack composition: Graph + ADK + Callbacks + CheckPoint.
+**Prototype:** Multi-Agent Research Team -- Synthesis (Continuing from last week's Multi-Agent Research Team)
+**Go Pattern You'll Learn:** System design synthesis -- composing all 11 weeks of patterns into a coherent architecture.
+**Eino Capability You'll Learn:** Full Eino stack composition: Graph + ADK + Callbacks + CheckPoint + Streaming.
 
 ---
 
@@ -713,24 +783,25 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 - **Title:** 12 Weeks of Learning Go Through AI Agents
 - **Hook:**
   12 weeks ago, I was one of the 78% of Go developers who hadn't built AI features.
-  Here's what I learned building in public -- about Go, about agents, and about both at once.
+  I built 4 prototypes. Learned 12 Go patterns. Used every major Eino API.
+  Here's what I know now -- about Go, about agents, and about both at once.
 - **Key Arguments:**
   - The thesis held: every agent challenge mapped to a Go pattern. Context for cancellation. Channels for streaming. Interfaces for swappable providers. Errgroup for multi-agent coordination. Graphs for workflow orchestration.
-  - What I built: eino-docs-mcp (deployed, public), prototype agents using Eino, callback instrumentation, multi-agent supervisor.
-  - What surprised me: LLM non-determinism adds a new dimension to every pattern. Fault tolerance matters more for agents than for traditional services. The learning curve for Eino was manageable because the Go patterns are familiar.
-  - The Eino ecosystem assessment: production-tested at ByteDance, strong typing, comprehensive ADK. Gaps: limited adoption outside ByteDance, English docs still growing. But the infrastructure engineering DNA aligns perfectly with Go's strengths.
-- **CTA:** The eino-docs-mcp project is open source. The Eino documentation is searchable through it. If you're a Go developer who hasn't started with AI agents yet -- start building. You have everything you need.
+  - What I built: Smart Commit Reviewer (Arc 1), Live Code Explainer (Arc 2), Production RAG Service (Arc 3), Multi-Agent Research Team (Arc 4). Each arc progressively more complex.
+  - What surprised me: LLM non-determinism adds a new dimension to every pattern. Fault tolerance matters more for agents than for traditional services.
+  - The Eino ecosystem assessment: strong typing, comprehensive ADK, ByteDance-tested. Gaps: English docs still growing, limited adoption outside ByteDance. Honest and fair.
+- **CTA:** All the prototypes are open source. If you're a Go developer who hasn't started with AI agents yet -- start building. You already know the hardest patterns. The LLM integration is the easy part.
 
 ### Medium Article
 
 - **Title:** Learn Go by Building AI Agents: 12 Weeks of Dual Learning in Public
 - **Outline:**
   1. **The Thesis, Revisited** -- "Agents are parallel systems. Go was built for parallelism." What held up, what surprised me.
-  2. **The Complete Pattern Map** -- Table mapping every Go pattern to its agent equivalent, with the Eino API that connects them.
-  3. **What I Actually Built** -- Honest inventory of prototypes, deployed projects, and learning outcomes.
-  4. **The Go Patterns That Stuck** -- Which patterns were most valuable? context, errgroup, and interfaces -- the trio that every agent needs.
-  5. **The Eino Ecosystem Assessment** -- Honest: strengths, gaps, and where it fits among LangChainGo, Genkit, and Google ADK.
-  6. **What's Next** -- Extending eino-docs-mcp with Eino interfaces, contributing to the ecosystem, and the continued learning journey.
+  2. **The Complete Pattern Map** -- Table mapping every Go pattern to its agent equivalent and the Eino API that connects them.
+  3. **What I Actually Built** -- Honest inventory: Smart Commit Reviewer, Live Code Explainer, Production RAG Service, Multi-Agent Research Team. What works, what has rough edges.
+  4. **The Go Patterns That Stuck** -- context, errgroup, and interfaces -- the trio that every agent needs.
+  5. **The Eino Ecosystem Assessment** -- Strengths, gaps, and where it fits among LangChainGo, Genkit, and Google ADK for Go.
+  6. **Building It: The Capstone** -- The Multi-Agent Research Team with streaming, observability, fault tolerance, checkpointing, and human-in-the-loop. The culmination.
   7. **A Message to the 78%** -- You already have the hardest skills. Concurrency and distributed systems take years. LLM integration takes weeks. Start building.
 - **Estimated Word Count:** 2500-3000
 
@@ -747,41 +818,39 @@ LLM API calls cost money per token. Without context propagation, a cancelled req
 
 ### Go Pattern + Eino Capability by Week
 
-| Week | Go Pattern | Eino Capability | Connection |
-|------|-----------|----------------|------------|
-| 1 | Service architecture | MCP server architecture | An agent IS a service |
-| 2 | `context.Context` | Context in all Eino components | Cancellation = cost control |
-| 3 | Interfaces | `ChatModel`, `Tool`, `Retriever` | Swappable providers via interfaces |
-| 4 | Graph/DAG orchestration | `compose.NewGraph/Chain/Workflow` | Agent workflows are graphs |
-| 5 | Channels, producer-consumer | `schema.Pipe`, `StreamReader` | Token streaming = channels |
-| 6 | Generics | `compose.NewGraph[I,O]()`, `MapFields` | Type safety catches wiring bugs |
-| 7 | Callbacks/middleware | `callbacks.Handler`, `RunInfo` | Agent observability = cross-cutting concerns |
-| 8 | Circuit breaker + backoff | `ModelRetryConfig`, `UnknownToolsHandler` | Fault tolerance for unreliable LLMs |
-| 9 | Graceful shutdown, health checks | Deployment patterns | Agent lifecycle management |
-| 10 | `errgroup`, fan-out/fan-in | `supervisor.New`, `SessionValues` | Multi-agent = structured concurrency |
-| 11 | Rate limiting, worker pools | `CheckPointStore`, interrupt/resume | Scaling = resource management |
-| 12 | System design synthesis | Full Eino stack | Everything composes |
+| Week | Go Pattern | Eino Capability | Prototype | Connection |
+|------|-----------|----------------|-----------|------------|
+| 1 | Service architecture, `signal.NotifyContext` | `BaseChatModel`, `openai.NewChatModel` | Commit Reviewer: Skeleton | An agent IS a service |
+| 2 | `context.Context`, layered timeouts, retry | `ChatTemplate`, context threading | Commit Reviewer: Context | Cancellation = cost control |
+| 3 | Interfaces, mocks, DI | `ToolCallingChatModel`, `NewMessageJSONParser`, `NewChain` | Commit Reviewer: Providers | Swappable providers via interfaces |
+| 4 | Graph orchestration, branching | `compose.NewGraph`, `NewGraphBranch`, `InvokableLambda` | Code Explainer: Graph | Agent workflows are graphs |
+| 5 | Channels, producer-consumer | `schema.Pipe`, `StreamReader`, `StreamableLambda` | Code Explainer: Streaming | Token streaming = channels |
+| 6 | Generics, field mapping | `compose.NewWorkflow`, `MapFields`, `NewParamsOneOfByParams` | Code Explainer: Types | Type safety catches wiring bugs |
+| 7 | Callbacks/middleware, `log/slog` | `callbacks.Handler`, `NewHandlerBuilder`, `RunInfo` | RAG Service: Observe | Agent observability = middleware |
+| 8 | Circuit breaker + backoff | `NewGraphBranch` for fallbacks, `InvokableLambda` | RAG Service: Resilience | Fault tolerance for unreliable LLMs |
+| 9 | Graceful shutdown, Docker | Deployment patterns, `/health` | RAG Service: Deploy | Agent lifecycle management |
+| 10 | `errgroup`, fan-out/fan-in | `supervisor.New`, `SessionValues` | Research Team: Coordinate | Multi-agent = structured concurrency |
+| 11 | Rate limiting, CheckPointStore | `WithCheckPointStore`, `Interrupt`/`Resume` | Research Team: Persist | Scaling = resource management |
+| 12 | System design synthesis | Full Eino stack | Research Team: Synthesis | Everything composes |
 
 ### Eino API Coverage by Week
 
 | API / Package | Weeks |
 |--------------|-------|
-| `components/model` (ChatModel interfaces) | 1, 3, 6, 12 |
-| `components/tool` (Tool interfaces, ToolsNodeConfig) | 3, 6, 8 |
-| `components/prompt` (ChatTemplate) | 3, 4 |
-| `components/retriever` (Retriever interface) | 3, 6 |
-| `compose` (Graph, Chain, Workflow, Lambda) | 4, 5, 6, 11, 12 |
-| `schema` (Message, StreamReader, Pipe, ToolInfo) | 1, 5, 6, 11 |
-| `callbacks` (Handler, HandlerBuilder, injection) | 7, 12 |
-| `flow/react` (ReAct Agent) | 8 |
-| `adk` (ChatModelAgent, Runner, SessionValues) | 10, 12 |
+| `components/model` (ChatModel interfaces) | 1, 2, 3, 4, 7, 8, 10 |
+| `components/tool` (Tool interfaces) | 3, 6, 10 |
+| `components/prompt` (ChatTemplate) | 2, 3, 4 |
+| `components/retriever` (Retriever interface) | 7, 8 |
+| `components/embedding` (Embedder interface) | 7 |
+| `compose` (Graph, Chain, Workflow, Lambda) | 3, 4, 5, 6, 7, 8, 11, 12 |
+| `schema` (Message, StreamReader, Pipe, ToolInfo) | 1, 2, 3, 5, 6, 11 |
+| `callbacks` (Handler, HandlerBuilder, injection) | 7, 9, 12 |
+| `flow/agent/react` (ReAct Agent) | 8 |
+| `adk` (ChatModelAgent, Runner, SessionValues) | 10, 11, 12 |
 | `adk/prebuilt/supervisor` | 10, 12 |
-| `adk/prebuilt/deep` | 10 |
-| `eino-ext/components/model/openai` | 3, 4 |
+| `eino-ext/components/model/openai` | 1, 2, 3, 4 |
 | `eino-ext/components/model/ollama` | 3 |
-| Ecosystem: Langfuse callbacks | 7 |
-| Ecosystem: MCP Tool integration | 2 |
 
 ---
 
-*Calendar compiled February 2026. All Eino API references verified against cloudwego.io/docs/eino/ documentation. Statistics should be re-verified before each week's publication.*
+*Calendar compiled February 2026. All Eino API references verified against cloudwego.io/docs/eino/ documentation and pkg.go.dev. Statistics should be re-verified before each week's publication.*

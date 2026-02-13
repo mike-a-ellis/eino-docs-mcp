@@ -2,676 +2,954 @@
 
 > **Thesis:** Agents are parallel systems. Go was built for parallelism. Learn both at once.
 >
-> **Author context:** Builder of eino-docs-mcp (Go MCP server for Eino documentation search). Each prototype accompanies one week of a 12-week content series and teaches both a Go pattern and an Eino capability.
+> **Author context:** Builder of eino-docs-mcp (Go MCP server for Eino documentation search, deployed on Fly.io). Each prototype is the central artifact of its week -- the article IS about building the prototype. Prototypes are grouped into multi-week arcs that evolve progressively, mimicking real project development.
 >
 > **Design constraints:**
-> - 2-4 hours build time each
-> - Use REAL Eino APIs (verified against documentation)
+> - 2-4 hours build time per week
+> - Use REAL Eino APIs (verified against pkg.go.dev and cloudwego.io documentation)
 > - Every prototype teaches a Go pattern AND an Eino capability simultaneously
 > - NO Python comparison code or benchmarks
+> - Multi-week arcs: each prototype within an arc builds on the previous week's code
 > - Each prototype has "Go Patterns Practiced" and "Learning Checkpoints"
 >
-> **Date:** 2026-02-10
+> **Date:** 2026-02-12
 
 ---
 
-## Table of Contents
+## Prototype Arc Overview
 
-1. [Type-Safe Agent Workflow](#prototype-1-type-safe-agent-workflow)
-2. [Concurrent Document Processor](#prototype-2-concurrent-document-processor)
-3. [Streaming LLM Pipeline](#prototype-3-streaming-llm-pipeline)
-4. [Backpressure-Aware Batch Processor](#prototype-4-backpressure-aware-batch-processor)
-5. [Fault-Tolerant RAG Pipeline](#prototype-5-fault-tolerant-rag-pipeline)
-6. [MCP Server Extension with Eino](#prototype-6-mcp-server-extension-with-eino)
-7. [Multi-Model Router](#prototype-7-multi-model-router)
-8. [Observable Agent Pipeline](#prototype-8-observable-agent-pipeline)
-9. [Human-in-the-Loop Approval Workflow](#prototype-9-human-in-the-loop-approval-workflow)
-10. [Distributed Agent Coordinator](#prototype-10-distributed-agent-coordinator)
+| Arc | Weeks | Prototype Name | Theme |
+|-----|-------|---------------|-------|
+| **Arc 1** | 1-3 | Smart Commit Reviewer | Chat agent foundations -- from service skeleton to swappable, type-safe pipeline |
+| **Arc 2** | 4-6 | Live Code Explainer | Streaming and orchestration -- graph pipelines, token streaming, type-safe composition |
+| **Arc 3** | 7-9 | Production RAG Service | Production readiness -- observability, fault tolerance, deployment |
+| **Arc 4** | 10-12 | Multi-Agent Research Team | Advanced composition -- coordination, checkpointing, full-stack synthesis |
+
+Each arc starts a new project from scratch, builds it up over 2-3 weeks, and produces a portfolio-worthy result by the arc's final week.
 
 ---
 
-## Prototype 1: Type-Safe Agent Workflow
+## Arc 1: Smart Commit Reviewer (Weeks 1-3)
 
-**Companion to:** Week 3 -- Interfaces and Type Safety
-**Go Patterns Practiced:** Interfaces, generics, compile-time type safety
-**Eino Capability Practiced:** `compose.NewChain`, `compose.NewWorkflow`, `MapFields`, `NewMessageJSONParser`
+A CLI tool that reviews git commit diffs using an LLM, progressively gaining provider-swappability and type-safe structured output.
+
+### Week 1: The Skeleton
+
+**Companion to:** Week 1 -- Service Architecture
+**Go Patterns Practiced:** Service architecture, `context.Context` basics, error handling, `signal.NotifyContext`
+**Eino Capability Practiced:** `BaseChatModel` interface, `openai.NewChatModel`, `schema.Message` types
 **Build Time:** 2-3 hours
 
-### What to Build
+#### What to Build
 
-An order processing pipeline where an LLM extracts structured information from natural language, validates it against business rules, and produces a confirmed order. Build it twice: once with Eino Chain (sequential), once with Eino Workflow (field-level mapping). Then deliberately introduce type mismatches and show the compiler catching them.
+A CLI that reads a git diff from stdin or a file, sends it to an LLM via Eino's `ChatModel` interface, and prints a structured code review. The program uses `context.Context` with timeouts, handles errors cleanly, and shuts down gracefully on SIGINT.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/compose` -- `NewChain`, `NewWorkflow`, `AppendChatTemplate`, `AppendChatModel`, `AppendLambda`, `Compile`, `InvokableLambda`, `MapFields`, `ToField`, `FromField`, `NewMessageJSONParser`
-- `github.com/cloudwego/eino/components/prompt` -- `FromMessages`, `schema.FString`
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`
-- `github.com/cloudwego/eino/schema` -- `Message`, `NewParamsOneOfByParams`, `ToolInfo`
-- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel` interface, `Generate`, `WithModel`, `WithTemperature`
+- `github.com/cloudwego/eino/schema` -- `Message`, `SystemMessage`, `UserMessage`, `AssistantMessage`
+- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`, `ChatModelConfig`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Implicit interface satisfaction:** Each pipeline stage implements a well-defined interface. Stages can be swapped or mocked without changing the pipeline.
-- **Generics for typed composition:** `compose.NewChain[InputType, OutputType]` enforces type compatibility at every step. Breaking a type contract produces a compile error.
-- **Struct-based data contracts:** Go structs with JSON tags define the contract at each stage. Adding a required field causes immediate compile errors in downstream stages.
-- **Workflow field mapping:** `MapFields("src", "dst")` provides typed routing between nodes with different struct shapes.
+- **Service architecture thinking:** The CLI is a service with inputs (diff), outputs (review), dependencies (LLM provider), and lifecycle (context-managed).
+- **`context.Context` for timeouts:** `context.WithTimeout(ctx, 60*time.Second)` wraps the LLM call. If the model takes too long, the request cancels.
+- **`signal.NotifyContext`:** Catches SIGINT/SIGTERM for clean cancellation of in-flight LLM calls.
+- **Error handling idioms:** Wrapping errors with `fmt.Errorf("generate review: %w", err)` for debuggable error chains.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain why `compose.NewChain[map[string]any, *schema.Message]()` has two type parameters?
-- [ ] Can you create a mock `ChatModel` that satisfies the `BaseChatModel` interface?
-- [ ] Can you deliberately break the type chain and read the compiler error message?
-- [ ] Can you explain the difference between `Chain` and `Workflow` and when you would use each?
+- [ ] Can you explain why `ctx context.Context` is the first parameter of `Generate`?
+- [ ] Can you trace the cancellation path from SIGINT to the OpenAI API call?
+- [ ] Can you explain what happens to an in-flight LLM request when the user presses Ctrl+C?
+- [ ] Can you describe the relationship between `BaseChatModel` and `openai.NewChatModel`?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Add a new required field to `ExtractedOrder` and fix all compiler errors that result.
-- Implement both chain and workflow versions and compare code clarity.
-- Add `NewMessageJSONParser` for structured output from the LLM.
+- Add `--timeout` flag to configure the context timeout from the command line.
+- Print token usage from `schema.ResponseMeta.Usage` after each review.
+- Add a `--model` flag to switch between `gpt-4o` and `gpt-4o-mini`.
 
-### Repository Structure
+#### Repository Structure
 
 ```
-type-safe-workflow/
-├── cmd/processor/main.go
-├── internal/
-│   ├── types/orders.go          # Pipeline stage types
-│   ├── chain/pipeline.go        # Eino Chain implementation
-│   ├── workflow/pipeline.go     # Eino Workflow implementation
-│   ├── validation/rules.go      # Business rule InvokableLambda
-│   └── enrichment/inventory.go  # Mock inventory InvokableLambda
-├── examples/type_mismatch_demo/ # Deliberately broken code
-├── go.mod
-└── README.md
+smart-commit-reviewer/
+  cmd/review/main.go           # CLI entry point, signal handling, context setup
+  internal/
+    reviewer/reviewer.go       # ReviewDiff(ctx, diff) using BaseChatModel
+    config/config.go           # Environment and flag parsing
+  testdata/
+    sample.diff                # Sample git diff for testing
+  go.mod
+  README.md
 ```
 
-### What to Measure
+#### What to Measure
 
-- **Lines of type definition code** vs total code: what fraction is type definitions?
-- **Compilation time:** Should be <2 seconds.
-- **Refactoring safety:** Add a new required field. Count how many files the compiler flags.
+- **Latency:** Time from submission to review output. Expect 2-8 seconds for gpt-4o.
+- **Context cancellation:** Does Ctrl+C immediately stop the LLM call?
+- **Error clarity:** Are error messages actionable?
 
-### Gotchas and Honest Assessment
+#### Gotchas and Honest Assessment
 
-- Go generics are limited compared to Rust or TypeScript. No sum types or pattern matching. Acknowledge this.
-- The LLM is the weakest link in type safety. Both Go and Python rely on the LLM producing valid JSON.
-- Eino's Workflow field mapping is more verbose than dictionary unpacking in other languages. The trade-off is compile-time safety.
+- This is intentionally simple. The goal is foundations, not complexity. The "aha" is seeing context.Context as cost control, not boilerplate.
+- The LLM response quality depends entirely on the prompt. Week 1 uses a basic prompt; later weeks can improve it.
+- `openai.NewChatModel` requires an `OPENAI_API_KEY` environment variable. The article must explain how to get one.
 
 ---
 
-## Prototype 2: Concurrent Document Processor
+### Week 2: Adding context.Context Depth
+
+**Companion to:** Week 2 -- context.Context Deep Dive
+**Go Patterns Practiced:** `context.WithTimeout`, `context.WithCancel`, `context.WithValue`, retry with context-aware backoff
+**Eino Capability Practiced:** Context threading through Eino components, `ChatTemplate` for prompt management
+**Build Time:** 2-3 hours
+
+#### What to Build
+
+Extend the Smart Commit Reviewer with: (1) layered timeouts -- a global 90-second timeout with a per-LLM-call 30-second timeout, (2) retry with exponential backoff that respects context cancellation, (3) a `ChatTemplate` replacing the hard-coded prompt string, (4) request-scoped metadata (commit SHA, author) threaded via context values.
+
+#### Eino APIs Used
+
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `Generate`, `WithTemperature`
+- `github.com/cloudwego/eino/components/prompt` -- `ChatTemplate`, `FromMessages`, template formatting with `schema.FString`
+- `github.com/cloudwego/eino/schema` -- `Message`, `SystemMessage`, `UserMessage`, `FormatType`
+- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
+
+#### Go Patterns Practiced
+
+- **Layered timeouts:** Global context (90s) wraps per-call context (30s). If the global expires, all retries stop. If a single call expires, the next retry starts with remaining global budget.
+- **Retry with backoff and context:** `cenkalti/backoff/v4` with `backoff.WithContext(b, ctx)`. Retry stops when context cancels.
+- **`context.WithValue` for request metadata:** Thread commit SHA and author name through the context for structured logging without passing extra parameters.
+- **Template-based prompts:** Replacing string concatenation with `ChatTemplate.Format(ctx, vars)` -- separating prompt content from prompt structure.
+
+#### Learning Checkpoints
+
+- [ ] Can you explain the difference between `context.WithTimeout` and `context.WithDeadline`?
+- [ ] Can you describe what happens when the global timeout expires during a retry attempt?
+- [ ] Can you explain why `backoff.WithContext(b, ctx)` is necessary for cancellation-aware retries?
+- [ ] Can you explain why `context.WithValue` should use unexported key types?
+
+#### Stretch Goals
+
+- Add structured logging with `log/slog` that includes the commit SHA from context values.
+- Measure retry counts and backoff durations across 10 runs with different timeout configurations.
+- Deliberately set a 1-second timeout and observe the cancellation path.
+
+#### Repository Structure
+
+```
+smart-commit-reviewer/           # Same repo as Week 1, extended
+  cmd/review/main.go             # Updated: layered timeouts, retry
+  internal/
+    reviewer/reviewer.go         # Updated: retry logic, ChatTemplate
+    reviewer/reviewer_test.go    # New: test with mock ChatModel
+    prompt/templates.go          # New: ChatTemplate definitions
+    config/config.go             # Updated: timeout flags
+  testdata/
+    sample.diff
+  go.mod
+  README.md
+```
+
+#### What to Measure
+
+- **Retry behavior:** Count retries under normal conditions vs. degraded conditions (slow API).
+- **Timeout precision:** Does the 30-second per-call timeout trigger within 1 second of the deadline?
+- **Context propagation depth:** Trace from main.go through reviewer to OpenAI client.
+
+#### Gotchas and Honest Assessment
+
+- `context.WithValue` is controversial in the Go community. Acknowledge this. Use it for request-scoped metadata, not for passing dependencies.
+- Retry with backoff does not solve rate limiting. It helps with transient failures. True rate limiting comes in Week 11.
+- Eino's ChatTemplate is simpler than Go's `text/template`. It uses FString-style formatting (`{variable}`) rather than `{{.Variable}}`.
+
+---
+
+### Week 3: Swappable Providers and Structured Output
+
+**Companion to:** Week 3 -- Interfaces and Type Safety
+**Go Patterns Practiced:** Implicit interface satisfaction, dependency injection via constructors, mock-based testing
+**Eino Capability Practiced:** `BaseChatModel` / `ToolCallingChatModel` interfaces, `NewMessageJSONParser`, `InvokableLambda`
+**Build Time:** 3 hours
+
+#### What to Build
+
+Make the Smart Commit Reviewer provider-agnostic: swap between OpenAI and Ollama (local) without changing the review logic. Add structured JSON output parsing so the review returns a typed Go struct (`ReviewResult`) instead of raw text. Add a mock `ChatModel` for deterministic unit tests.
+
+#### Eino APIs Used
+
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `ToolCallingChatModel`, `WithTools`
+- `github.com/cloudwego/eino/schema` -- `Message`, `NewMessageJSONParser`, `MessageJSONParseConfig`, `MessageParseFromContent`, `ToolInfo`, `NewParamsOneOfByParams`, `ParameterInfo`
+- `github.com/cloudwego/eino/compose` -- `InvokableLambda`, `NewChain`, `AppendChatTemplate`, `AppendChatModel`, `AppendLambda`, `Compile`
+- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
+- `github.com/cloudwego/eino-ext/components/model/ollama` -- `NewChatModel` (optional, for local model)
+
+#### Go Patterns Practiced
+
+- **Implicit interface satisfaction:** `openai.ChatModel` and `ollama.ChatModel` both satisfy `BaseChatModel`. The reviewer code accepts the interface, never the concrete type.
+- **Constructor-based dependency injection:** `NewReviewer(model model.BaseChatModel)` -- no DI framework, just Go constructors.
+- **Mock for testing:** A `MockChatModel` struct with a predetermined response satisfies `BaseChatModel`. Tests are deterministic, free, and fast.
+- **Struct-based contracts:** `ReviewResult` with `Issues []Issue`, `Summary string`, `Score int` -- the LLM's output is parsed into a typed struct via `NewMessageJSONParser`.
+
+#### Learning Checkpoints
+
+- [ ] Can you write a `MockChatModel` that satisfies `BaseChatModel` and returns a fixed response?
+- [ ] Can you explain why `NewReviewer` takes an interface, not a concrete type?
+- [ ] Can you swap from OpenAI to Ollama by changing only the initialization code?
+- [ ] Can you explain how `NewMessageJSONParser` converts an LLM text response into a Go struct?
+
+#### Stretch Goals
+
+- Run the same diff through OpenAI and Ollama and compare review quality.
+- Add a `--provider` flag: `openai`, `ollama`, `mock`.
+- Measure cost per review (tokens * price) using `ResponseMeta.Usage`.
+
+#### Repository Structure
+
+```
+smart-commit-reviewer/           # Same repo, final arc state
+  cmd/review/main.go             # Updated: provider selection
+  internal/
+    reviewer/reviewer.go         # Updated: accepts BaseChatModel interface
+    reviewer/reviewer_test.go    # Updated: uses MockChatModel
+    reviewer/mock_test.go        # New: mock implementation
+    reviewer/types.go            # New: ReviewResult, Issue structs
+    prompt/templates.go
+    config/config.go             # Updated: --provider flag
+  go.mod
+  README.md
+```
+
+#### What to Measure
+
+- **Provider swap effort:** Zero lines changed in `reviewer.go` when swapping providers.
+- **Test execution time:** Mock-based tests should complete in <100ms.
+- **Structured output success rate:** How often does the LLM produce valid JSON for `ReviewResult`?
+
+#### Gotchas and Honest Assessment
+
+- Ollama requires a local model download (several GB). Make this optional. OpenAI works out of the box with an API key.
+- LLM JSON output is not guaranteed to be valid. `NewMessageJSONParser` helps, but fallback handling is needed.
+- Go's implicit interface satisfaction is powerful but can be confusing for developers from Java/C#. Explain it clearly.
+- This is the end of Arc 1. The Smart Commit Reviewer is now a testable, provider-agnostic tool with structured output.
+
+---
+
+## Arc 2: Live Code Explainer (Weeks 4-6)
+
+A web service that accepts code snippets, processes them through a multi-step Eino Graph (parse, explain, generate examples), and streams the explanation back to a browser in real time. Progressively adds graph orchestration, streaming, and type-safe composition.
+
+### Week 4: Graph-Based Processing Pipeline
 
 **Companion to:** Week 4 -- Graph Orchestration
-**Go Patterns Practiced:** `errgroup`, bounded worker pools, `sync.Mutex`, `context.WithTimeout`
-**Eino Capability Practiced:** `compose.NewGraph`, `compose.NewParallel`, `InvokableLambda`
-**Build Time:** 3-4 hours
+**Go Patterns Practiced:** Graph/DAG data structures, topological execution, conditional branching
+**Eino Capability Practiced:** `compose.NewGraph`, `compose.NewChain`, `AddChatModelNode`, `AddLambdaNode`, `AddEdge`, conditional branching with `NewGraphBranch`
+**Build Time:** 3 hours
 
-### What to Build
+#### What to Build
 
-A multi-agent document processing pipeline that ingests 20 markdown files, concurrently runs three analysis agents on each document (summarizer, entity extractor, quality scorer), merges results, and produces a structured report. Uses an Eino Graph with parallel branches AND goroutine-based fan-out at the document level.
+A web service where users submit code snippets and receive multi-part explanations. The processing pipeline is an Eino Graph: (1) a language detector Lambda determines the programming language, (2) a ChatModel explains the code, (3) based on a branch condition, either a "beginner" path or "advanced" path provides tailored examples, (4) a merge Lambda combines the explanation and examples into a final response.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/compose` -- `NewGraph`, `NewParallel`, `AddChatModelNode`, `AddLambdaNode`, `AddEdge`, `START`, `END`, `Compile`, `InvokableLambda`
+- `github.com/cloudwego/eino/compose` -- `NewGraph`, `AddChatModelNode`, `AddLambdaNode`, `AddEdge`, `AddBranch`, `NewGraphBranch`, `START`, `END`, `Compile`, `InvokableLambda`, `GraphBranchCondition`
 - `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `Generate`
-- `github.com/cloudwego/eino/components/prompt` -- `FromMessages`, `schema.FString`
+- `github.com/cloudwego/eino/components/prompt` -- `ChatTemplate`, `FromMessages`
 - `github.com/cloudwego/eino/schema` -- `Message`, `SystemMessage`, `UserMessage`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **errgroup for structured concurrency:** `errgroup.WithContext` managing the document-level worker pool. Any document failure cancels that document without affecting others.
-- **Bounded worker pool via semaphore:** `make(chan struct{}, 5)` limiting concurrent processing.
-- **context.Context propagation:** Per-document contexts with per-document timeouts (60 seconds).
-- **sync.Mutex for result aggregation:** Collecting results from concurrent workers.
-- **Graceful shutdown:** `signal.NotifyContext` ensuring clean exit during batch processing.
+- **Graph as data structure:** Thinking about computation as nodes and edges. The Eino Graph enforces this at the type level.
+- **Topological execution:** The framework determines execution order from the edge declarations. No manual sequencing.
+- **Conditional branching:** `NewGraphBranch` routes to different paths based on runtime values. This is the agent's decision-making primitive.
+- **Lambda as glue code:** `InvokableLambda` wraps ordinary Go functions as graph nodes.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain why `errgroup.WithContext` returns a new context?
-- [ ] Can you explain how the semaphore channel pattern limits concurrency?
-- [ ] Can you describe what happens when you send SIGINT during processing?
-- [ ] Can you explain why the Eino Graph's parallel node runs three LLM calls concurrently?
+- [ ] Can you explain the difference between `compose.NewChain` and `compose.NewGraph`?
+- [ ] Can you trace the execution path for a "beginner" request vs. an "advanced" request?
+- [ ] Can you explain why `graph.Compile(ctx)` is a separate step from graph construction?
+- [ ] Can you add a new node to the graph and wire it in with `AddEdge`?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Measure wall-clock time with concurrency=1 vs concurrency=5 vs concurrency=10.
-- Track goroutine count during peak processing with `runtime.NumGoroutine()`.
-- Add rate-limit handling for when high concurrency hits OpenAI limits.
+- Add a third branch: "expert" with deep dive analysis.
+- Replace the language detector Lambda with a ChatModel call and compare accuracy.
+- Measure compilation time vs. execution time.
 
-### Repository Structure
+#### Repository Structure
 
 ```
-concurrent-doc-processor/
-├── cmd/processor/main.go
-├── internal/
-│   ├── analysis/
-│   │   ├── graph.go             # Eino Graph with 3 parallel branches + merge
-│   │   ├── summarizer.go
-│   │   ├── entities.go
-│   │   └── scorer.go
-│   ├── loader/markdown.go
-│   └── report/writer.go
-├── testdata/docs/               # 20 sample markdown files
-├── go.mod
-└── README.md
+live-code-explainer/
+  cmd/server/main.go              # HTTP server setup
+  internal/
+    pipeline/graph.go             # Eino Graph construction
+    pipeline/nodes.go             # Lambda functions for each node
+    pipeline/types.go             # Input/output types
+    handlers/explain.go           # HTTP handler
+  go.mod
+  README.md
 ```
 
-### What to Measure
+#### What to Measure
 
-- **Total wall-clock time** for 20 docs at concurrency=1 vs 5 vs 10.
-- **Per-document latency distribution** (p50, p95).
-- **Memory consumption** via `runtime.MemStats`.
-- **Error rate** under different concurrency levels.
-- **Cancellation latency:** Time from SIGINT to all goroutines completing.
+- **Graph compilation time:** Should be <10ms.
+- **End-to-end latency:** From request to complete response.
+- **Branch distribution:** What percentage of requests go beginner vs. advanced?
 
-### Gotchas and Honest Assessment
+#### Gotchas and Honest Assessment
 
-- **The bottleneck is the LLM API, not Go.** Both Go and any other language are waiting on network I/O. Go's advantage is in orchestration overhead, memory efficiency, and cancellation semantics.
-- **Eino Graph's parallel node** adds indirection vs raw goroutines. For trivially parallel workloads, `errgroup` alone might be simpler.
-- **20 documents is not a production workload.** The prototype demonstrates the pattern; production requires hundreds or thousands.
+- Eino Graph adds indirection compared to calling functions sequentially. For simple linear pipelines, a Chain is cleaner. Acknowledge the trade-off.
+- The branch condition function must be fast (no LLM calls in the branching logic itself for this prototype).
+- Graph error messages can be cryptic when types mismatch between nodes. The article should show common errors and how to fix them.
 
 ---
 
-## Prototype 3: Streaming LLM Pipeline
+### Week 5: Token Streaming and Real-Time Output
 
 **Companion to:** Week 5 -- Channels and Streaming
-**Go Patterns Practiced:** Channels, goroutines, `select` with `default`, `sync.WaitGroup`
-**Eino Capability Practiced:** `StreamReader`, `schema.Pipe`, `StreamableLambda`, `TransformableLambda`, `CollectableLambda`
+**Go Patterns Practiced:** Channels, producer-consumer, `StreamReader.Copy` for fan-out, Server-Sent Events (SSE)
+**Eino Capability Practiced:** `schema.Pipe`, `StreamReader`, `StreamWriter`, `Stream` method on ChatModel, `StreamableLambda`
 **Build Time:** 3 hours
 
-### What to Build
+#### What to Build
 
-A server that accepts a query, streams the LLM response token-by-token, and fans out that stream to: (1) an SSE endpoint for a browser client, (2) a logging pipeline that counts tokens, (3) a content filter. Each consumer processes at its own pace without blocking others.
+Upgrade the Live Code Explainer to stream the LLM's explanation token-by-token to the browser via SSE. The stream fans out to two consumers: (1) the SSE endpoint that delivers tokens to the browser, (2) a token counter that tracks usage in real time. Use `StreamReader.Copy` for the fan-out.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `Stream`
-- `github.com/cloudwego/eino/schema` -- `StreamReader[T]`, `Recv()`, `Close()`, `Pipe[T](capacity)`
-- `github.com/cloudwego/eino/compose` -- `StreamableLambda`, `TransformableLambda`, `CollectableLambda`
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `Stream` method
+- `github.com/cloudwego/eino/schema` -- `StreamReader`, `StreamWriter`, `Pipe`, `StreamReaderWithConvert`
+- `github.com/cloudwego/eino/compose` -- `StreamableLambda`, `TransformableLambda`, `NewGraph`, `Compile`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Fan-out with channels:** A dispatcher goroutine copies each chunk into N independent buffered channels.
-- **Backpressure via bounded channels:** Different buffer sizes per consumer reflecting expected speed.
-- **Non-blocking sends with `select/default`:** For non-critical consumers, drop messages rather than block.
-- **`sync.WaitGroup` for completion:** All consumers must finish before the response is considered complete.
-- **Graceful stream teardown:** When the HTTP client disconnects, all downstream consumers close cleanly.
+- **Channels as flow control:** `schema.Pipe[T](capacity)` is a typed channel pair. The capacity parameter determines backpressure behavior.
+- **Producer-consumer pattern:** The LLM produces tokens; the SSE writer and token counter consume them. Each runs at its own pace.
+- **Fan-out with `StreamReader.Copy`:** `reader.Copy(2)` creates two independent readers from one source. Each consumer reads independently.
+- **SSE implementation in Go:** Using `http.Flusher` to push tokens to the browser as they arrive.
+- **Graceful stream teardown:** When the HTTP client disconnects, `ctx.Done()` propagates, and the LLM stream closes cleanly.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain the difference between `make(chan T)` and `make(chan T, 10)`?
-- [ ] Can you explain why `select { case ch <- v: default: }` is non-blocking?
-- [ ] Can you describe what happens when a slow consumer's channel fills up?
-- [ ] Can you explain how `schema.Pipe` relates to Go channels?
+- [ ] Can you explain the difference between `schema.Pipe[T](0)` and `schema.Pipe[T](10)`?
+- [ ] Can you explain how `StreamReader.Copy(2)` works without duplicating data?
+- [ ] Can you describe what happens when the browser disconnects mid-stream?
+- [ ] Can you explain the four streaming paradigms: Invoke, Stream, Collect, Transform?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Add a WebSocket consumer alongside SSE.
-- Simulate a slow content filter with `time.Sleep` and observe whether the SSE consumer is affected.
-- Measure time-to-first-token (TTFT) overhead from the multiplexer.
+- Add a content filter as a third stream consumer using `TransformableLambda`.
+- Measure time-to-first-token (TTFT) with and without the fan-out.
+- Build a simple HTML page with JavaScript that renders the SSE stream.
 
-### Repository Structure
+#### Repository Structure
 
 ```
-streaming-pipeline/
-├── cmd/server/main.go
-├── internal/
-│   ├── stream/
-│   │   ├── multiplexer.go       # Fan-out from StreamReader to N channels
-│   │   ├── consumers.go         # SSE writer, token counter, content filter
-│   │   └── backpressure.go      # Backpressure policies
-│   ├── pipeline/llm.go          # Eino StreamableLambda wrapping ChatModel.Stream
-│   └── filter/policy.go         # TransformableLambda for content filtering
-├── static/index.html            # Browser UI for SSE stream
-├── go.mod
-└── README.md
+live-code-explainer/              # Same repo as Week 4, extended
+  cmd/server/main.go              # Updated: SSE endpoint
+  internal/
+    pipeline/graph.go             # Updated: streaming graph
+    pipeline/nodes.go             # Updated: StreamableLambda nodes
+    pipeline/types.go
+    stream/sse.go                 # New: SSE writer from StreamReader
+    stream/counter.go             # New: token counting consumer
+    handlers/explain.go           # Updated: streaming response
+  static/index.html               # New: browser UI for SSE
+  go.mod
+  README.md
 ```
 
-### What to Measure
+#### What to Measure
 
-- **Time-to-first-token (TTFT):** Overhead from the multiplexer.
-- **Token throughput per consumer.**
-- **Dropped message count** for non-critical consumers.
-- **Memory consumption** during streaming (check for leaks).
-- **Goroutine count:** Should be constant (1 dispatcher + N consumers).
+- **Time-to-first-token (TTFT):** Overhead from fan-out. Should be <50ms.
+- **Token throughput:** Tokens per second delivered to the browser.
+- **Memory during streaming:** Verify no leaks with `runtime.MemStats`.
+- **Goroutine count:** Should be constant (1 producer + 2 consumers per request).
 
-### Gotchas and Honest Assessment
+#### Gotchas and Honest Assessment
 
-- **Four consumers is not a stress test.** The pattern matters at 100+ consumers.
-- **Eino's auto-copy** can handle simple fan-out automatically. The manual multiplexer demonstrates the mechanism.
-- **Content filtering during streaming is genuinely hard** -- you see tokens, not sentences. Acknowledge this.
+- SSE requires the browser to handle reconnection. The basic implementation does not handle this. Acknowledge it.
+- `StreamReader.Copy` creates a new goroutine per copy. For two consumers this is fine; for 100 consumers, consider a different approach.
+- Streaming content filtering is genuinely hard -- you see tokens, not sentences. The stretch goal demonstrates this challenge honestly.
 
 ---
 
-## Prototype 4: Backpressure-Aware Batch Processor
+### Week 6: Type-Safe Composition with Generics
 
 **Companion to:** Week 6 -- Generics and Type Safety
-**Go Patterns Practiced:** `golang.org/x/time/rate`, adaptive throttling, `errgroup.SetLimit`
-**Eino Capability Practiced:** `compose.NewChain`, `NewMessageJSONParser`, `callbacks.NewHandlerBuilder`
+**Go Patterns Practiced:** Go generics, compile-time type checking, `compose.NewWorkflow` with field mapping
+**Eino Capability Practiced:** Type-parameterized graphs, `MapFields`, `ToField`, `FromField`, `NewParamsOneOfByParams`, `ToolInfo` schema generation
 **Build Time:** 2-3 hours
 
-### What to Build
+#### What to Build
 
-A batch document classification system that processes 200 customer support tickets through an LLM-powered pipeline, respecting rate limits (100 RPM, 40K TPM) with adaptive throttling. Uses Eino Chain for the classification pipeline with Go's rate limiter for flow control.
+Refactor the Live Code Explainer to use type-safe composition throughout. Replace `map[string]any` inputs with typed structs. Use `compose.NewWorkflow` with `MapFields` for typed data routing between nodes. Add tool calling: the explainer can invoke a "run code" tool to test the code snippet and include execution results in the explanation. Deliberately introduce type mismatches and show the compiler catching them.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/compose` -- `NewChain`, `AppendChatTemplate`, `AppendChatModel`, `AppendLambda`, `Compile`, `InvokableLambda`, `NewMessageJSONParser`
-- `github.com/cloudwego/eino/components/prompt` -- `FromMessages`, `schema.FString`
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `Generate`
-- `github.com/cloudwego/eino/schema` -- `Message`, `ResponseMeta`
-- `github.com/cloudwego/eino/callbacks` -- `NewHandlerBuilder` for token usage extraction
+- `github.com/cloudwego/eino/compose` -- `NewWorkflow`, `AddChatModelNode`, `AddLambdaNode`, `MapFields`, `ToField`, `FromField`, `AddEnd`, `Compile`, `InvokableLambda`, `NewToolNode`, `ToolsNodeConfig`
+- `github.com/cloudwego/eino/components/model` -- `ToolCallingChatModel`, `WithTools`
+- `github.com/cloudwego/eino/components/tool` -- `InvokableTool`, `BaseTool`
+- `github.com/cloudwego/eino/schema` -- `ToolInfo`, `NewParamsOneOfByParams`, `ParameterInfo`, `Message`, `NewMessageJSONParser`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Token bucket rate limiter:** `golang.org/x/time/rate` with dual limiters (RPM + TPM).
-- **Adaptive throttling:** After 429, halve the rate temporarily, then gradually restore.
-- **Bounded concurrency:** `errgroup.SetLimit(10)` for the worker pool.
-- **Backpressure via blocking:** `limiter.Wait(ctx)` blocks the calling goroutine, naturally propagating backpressure.
-- **Progress reporting:** A separate goroutine reads from a progress channel.
+- **Generics for typed composition:** `compose.NewWorkflow[ExplainRequest, ExplainResponse]()` enforces type compatibility at every node boundary.
+- **Field mapping:** `MapFields("CodeSnippet", "Content")` provides typed routing. A typo in the field name is caught at compile time.
+- **Tool definition with Go types:** `NewParamsOneOfByParams(map[string]*schema.ParameterInfo{...})` generates JSONSchema from Go type definitions. The tool parameters are statically defined.
+- **Compile-time error demonstration:** Deliberately wire a node that outputs `*schema.Message` to a node expecting `string`. Show the compiler error. This is the article's central illustration.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain the difference between `limiter.Wait(ctx)` and `limiter.Allow()`?
-- [ ] Can you explain how blocking on `limiter.Wait()` creates natural backpressure?
-- [ ] Can you explain what `errgroup.SetLimit(10)` does differently from an unbounded errgroup?
-- [ ] Can you describe how adaptive throttling responds to 429 errors?
+- [ ] Can you explain why `compose.NewWorkflow[ExplainRequest, ExplainResponse]()` has two type parameters?
+- [ ] Can you deliberately break a type connection and read the compile error?
+- [ ] Can you define a tool using `NewParamsOneOfByParams` and wire it into the workflow?
+- [ ] Can you explain the difference between `Workflow` (DAG with field mapping) and `Graph` (general directed graph)?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Plot actual RPM over time and compare against the configured limit.
-- Count 429 errors with and without adaptive throttling.
-- Measure throughput efficiency: (actual RPM / limit RPM) as a percentage.
+- Add a second tool ("format code") and wire both into the workflow.
+- Compare the type safety of Workflow field mapping vs. Graph with `map[string]any`.
+- Count lines of type definition code vs. total code.
 
-### What to Measure
+#### Repository Structure
 
-- **Actual RPM and TPM** vs configured limits, plotted over time.
-- **Total batch completion time** at different concurrency levels.
-- **429 error count** with and without adaptive throttling.
-- **Memory consumption:** Should be flat over the batch.
+```
+live-code-explainer/              # Same repo, final arc state
+  cmd/server/main.go
+  internal/
+    pipeline/workflow.go          # New: typed Workflow replacing untyped Graph
+    pipeline/graph.go             # Preserved for comparison
+    pipeline/nodes.go
+    pipeline/types.go             # Updated: ExplainRequest, ExplainResponse structs
+    pipeline/tools.go             # New: InvokableTool implementations
+    stream/sse.go
+    stream/counter.go
+    handlers/explain.go           # Updated: uses Workflow
+  static/index.html
+  examples/type_mismatch/         # New: deliberately broken code for demonstration
+  go.mod
+  README.md
+```
 
-### Gotchas and Honest Assessment
+#### What to Measure
 
-- **Rate limiting makes raw speed irrelevant.** When limited to 100 RPM, language speed does not matter.
-- **Token estimation is imprecise.** Consider using actual counts from `ResponseMeta` to calibrate.
-- **200 documents is a small batch.** The pattern matters more at 10K+.
+- **Type definition overhead:** What fraction of total code is type definitions?
+- **Compile error quality:** Are Eino's compile errors actionable?
+- **Workflow vs. Graph comparison:** Same pipeline, typed vs. untyped -- compare code clarity and safety.
+
+#### Gotchas and Honest Assessment
+
+- Go generics are less expressive than TypeScript or Rust generics. No sum types. No pattern matching. Acknowledge this honestly.
+- Eino's Workflow field mapping is more verbose than dictionary unpacking. The trade-off is compile-time safety.
+- The LLM is the weakest link in type safety -- it can always produce malformed JSON regardless of how well-typed the Go code is.
+- This is the end of Arc 2. The Live Code Explainer is now a streaming, type-safe, tool-calling web service.
 
 ---
 
-## Prototype 5: Fault-Tolerant RAG Pipeline
+## Arc 3: Production RAG Service (Weeks 7-9)
 
-**Companion to:** Week 7 -- Observability and Week 8 -- Fault Tolerance
-**Go Patterns Practiced:** Circuit breakers, retry with backoff, graceful degradation, health checking
-**Eino Capability Practiced:** `compose.NewGraph`, `NewGraphBranch`, `Retriever`, `ChatModel`, callbacks
+A Retrieval-Augmented Generation service that answers questions about a codebase by embedding documentation, retrieving relevant context, and generating answers. Progressively adds observability, fault tolerance, and real deployment.
+
+### Week 7: Observable RAG Pipeline
+
+**Companion to:** Week 7 -- Observability
+**Go Patterns Practiced:** Callback/middleware pattern, structured logging with `log/slog`, OpenTelemetry tracing basics
+**Eino Capability Practiced:** `callbacks.Handler`, `callbacks.NewHandlerBuilder`, `RunInfo`, `OnStart`/`OnEnd`/`OnError`, callback injection at global/graph/node levels
 **Build Time:** 3-4 hours
 
-### What to Build
+#### What to Build
 
-A RAG pipeline that retrieves context from a vector database, generates an answer, and degrades gracefully when components fail. Wraps embedding, retrieval, and LLM in circuit breakers. Fallback chain: full RAG -> keyword search -> LLM-only -> error message.
+A RAG service that embeds markdown documentation into vectors, retrieves relevant chunks for a query, and generates an answer with citations. The entire pipeline is instrumented with Eino callbacks: every component (embedder, retriever, ChatModel) emits timing, token usage, and error events. Logs are structured with `log/slog` and correlated with trace IDs.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/compose` -- `NewGraph`, `NewWorkflow`, `NewGraphBranch`, `AddRetrieverNode`, `AddChatModelNode`, `AddChatTemplateNode`, `InvokableLambda`
-- `github.com/cloudwego/eino/components/retriever` -- `Retriever` interface, `WithTopK()`
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`
-- `github.com/cloudwego/eino/components/prompt` -- `FromMessages`, `MessagesPlaceholder`
-- `github.com/cloudwego/eino/components/embedding` -- `Embedding` interface
+- `github.com/cloudwego/eino/callbacks` -- `Handler`, `NewHandlerBuilder`, `OnStartFn`, `OnEndFn`, `OnErrorFn`, `RunInfo`, `AppendGlobalHandlers`
+- `github.com/cloudwego/eino/compose` -- `NewGraph`, `AddChatModelNode`, `AddRetrieverNode`, `AddChatTemplateNode`, `AddLambdaNode`, `WithCallbacks`, `Compile`
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`, `CallbackInput`, `CallbackOutput`, `TokenUsage`
+- `github.com/cloudwego/eino/components/retriever` -- `Retriever`, `WithTopK`, `WithScoreThreshold`
+- `github.com/cloudwego/eino/components/embedding` -- `Embedder`, `EmbedStrings`
+- `github.com/cloudwego/eino/components/prompt` -- `ChatTemplate`, `FromMessages`, `MessagesPlaceholder`
 - `github.com/cloudwego/eino/schema` -- `Document`, `Message`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Circuit breaker (`sony/gobreaker`):** Three independent breakers for embedding, retrieval, LLM.
-- **Retry with exponential backoff (`cenkalti/backoff`):** Inside the circuit breaker.
-- **Graceful degradation:** Lambda nodes check breaker state and route to fallback paths.
-- **Health checking:** Background goroutine probes each component periodically.
-- **Context with timeout cascade:** Each component gets a tighter timeout than its parent.
+- **Callback as middleware:** Eino's `Handler` is the same concept as HTTP middleware -- wrapping operations with before/after/error hooks without modifying the operation itself.
+- **Structured logging with `log/slog`:** JSON-formatted logs with `slog.With("component", info.Type, "name", info.Name)`.
+- **Three injection levels:** Global handlers (all components), graph-level (compile-time), node-level (runtime with `WithCallbacks`). Each has different use cases.
+- **Context as trace carrier:** The `OnStartFn` returns a modified context (with start time, trace ID); `OnEndFn` reads it back.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you draw the circuit breaker state machine (Closed -> Open -> Half-Open)?
-- [ ] Can you explain why `backoff.Permanent(err)` stops retrying?
-- [ ] Can you describe the degradation path when the vector database goes down?
-- [ ] Can you explain how the background health checker pre-trips circuit breakers?
+- [ ] Can you create a callback handler that measures latency by storing `time.Now()` in `OnStart` and computing duration in `OnEnd`?
+- [ ] Can you explain the three injection levels and when you would use each?
+- [ ] Can you extract token usage from `model.CallbackOutput` using type assertion?
+- [ ] Can you correlate a log line with the specific graph node that produced it?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Use Docker to kill/restart Qdrant mid-request and observe recovery.
-- Measure happy-path overhead of resilience wrapping (<1ms).
-- Add a degradation dashboard showing current circuit breaker states.
+- Add an OpenTelemetry span exporter and view traces in Jaeger (via Docker).
+- Measure callback overhead: latency with vs. without callbacks enabled.
+- Add token usage aggregation: total tokens consumed across all components in a single request.
 
-### What to Measure
+#### Repository Structure
 
-- **Degradation latency:** Time from failure to fallback response.
-- **Circuit breaker state transitions:** Timeline visualization.
-- **Response quality by degradation level:** Full RAG vs LLM-only vs error.
-- **Recovery time:** How long until the system returns to full RAG after failure resolution.
+```
+production-rag-service/
+  cmd/server/main.go              # HTTP server with /ask endpoint
+  internal/
+    pipeline/rag.go               # Eino Graph: embed query -> retrieve -> format -> generate
+    pipeline/callbacks.go         # Custom callback handlers for observability
+    retrieval/store.go            # In-memory vector store (simple cosine similarity)
+    retrieval/embedder.go         # Eino Embedder wrapper
+    indexer/load.go               # Load and embed markdown docs at startup
+    handlers/ask.go               # HTTP handler
+  docs/                           # Sample documentation to index
+    getting-started.md
+    api-reference.md
+    architecture.md
+  go.mod
+  README.md
+```
 
-### Gotchas and Honest Assessment
+#### What to Measure
 
-- **Circuit breakers add complexity.** For prototypes, they are overkill. This is for production systems.
-- **The fallback quality is always worse.** Graceful degradation means "less bad," not "just as good."
-- **The LLM API is the most unreliable component** in practice, not the vector store.
+- **Trace completeness:** Do all pipeline stages appear as log entries with timing?
+- **Callback overhead:** Latency with vs. without callbacks (should be <5ms).
+- **Token usage tracking accuracy:** Callback-reported tokens vs. API response metadata.
+- **Retrieval quality:** Are the top-3 retrieved documents relevant to the query?
 
----
+#### Gotchas and Honest Assessment
 
-## Prototype 6: MCP Server Extension with Eino
-
-**Companion to:** Week 8 -- Fault Tolerance and Week 9 -- Deployment
-**Go Patterns Practiced:** Adapter pattern, interface-based architecture, dependency injection
-**Eino Capability Practiced:** `Retriever`, `Embedding`, `ChatModel` interfaces, `flow/react` ReAct agent, `InvokableTool`
-**Build Time:** 3-4 hours
-
-### What to Build
-
-Extend the existing eino-docs-mcp project to use Eino framework components internally. Replace hand-written embedding, retrieval, and metadata generation with Eino interfaces. Then build a ReAct agent that uses MCP tools, demonstrating "Graph-as-Tool."
-
-### Eino APIs Used
-
-- `github.com/cloudwego/eino/components/retriever` -- `Retriever` interface wrapping QdrantStorage
-- `github.com/cloudwego/eino/components/embedding` -- `Embedding` interface wrapping OpenAI embedder
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel` interface
-- `github.com/cloudwego/eino/flow/react` -- `react.NewAgent`, `AgentConfig`, `MaxStep`
-- `github.com/cloudwego/eino/components/tool` -- `InvokableTool`, `ToolInfo`, `schema.NewParamsOneOfByParams`
-- `github.com/cloudwego/eino/compose` -- `NewChain` for retrieval chain
-- `github.com/cloudwego/eino/schema` -- `Document`, `Message`, `ToolCall`
-- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
-
-### Go Patterns Practiced
-
-- **Adapter pattern:** Wrapping existing `QdrantStorage` in Eino's `Retriever` interface. Zero-cost due to implicit interface satisfaction.
-- **Dependency injection without frameworks:** Wired via constructor functions in the composition root.
-- **Protocol bridging:** MCP on external boundary, Eino interfaces internally, gRPC to Qdrant.
-- **Interface-based architecture:** The existing code already uses interfaces. Eino's interfaces align with the pattern.
-
-### Learning Checkpoints
-
-- [ ] Can you write an adapter that wraps `QdrantStorage` as an Eino `Retriever`?
-- [ ] Can you explain why the existing code does NOT need to change when you add the adapter layer?
-- [ ] Can you describe the difference between a ReAct agent and a simple chain?
-- [ ] Can you explain how `InvokableTool` bridges MCP tools to Eino's agent system?
-
-### Stretch Goals
-
-- Measure adapter overhead: latency of Eino Retriever vs direct QdrantStorage call.
-- Count lines of adapter code needed to bridge existing implementations.
-- Test agent answer quality vs raw search results for 10 queries.
-
-### What to Measure
-
-- **Adapter overhead:** Should be <1ms.
-- **Lines of adapter code:** ~50-100 per adapter.
-- **Agent answer quality:** Compare raw search vs ReAct agent for 10 test queries.
-- **Tool call count per query:** Expect 2-4 MCP tool calls per user question.
-
-### Gotchas and Honest Assessment
-
-- **Adding Eino increases binary size and dependency count.** Measure before/after.
-- **The adapter pattern is boilerplate.** Correct and maintainable, but not zero-cost in developer time.
-- **A ReAct agent may be overkill for documentation search.** A simpler chain would be faster for simple lookups.
-- **eino-docs-mcp already works without Eino.** This is about future extensibility, not fixing something broken.
+- This prototype uses an in-memory vector store for simplicity. Production would use Qdrant, Milvus, or similar. The Eino `Retriever` interface makes swapping trivial.
+- Eino's callback system is manual -- no "auto-instrument everything" mode. More control, more setup.
+- OpenTelemetry integration is a stretch goal because it requires running Jaeger. The base prototype works with `log/slog` alone.
+- Token counting from callbacks may differ from billing. Use `ResponseMeta.Usage` for authoritative counts.
 
 ---
 
-## Prototype 7: Multi-Model Router
+### Week 8: Fault-Tolerant RAG
 
-**Companion to:** Week 3 (Interfaces) and Week 8 (Fault Tolerance)
-**Go Patterns Practiced:** Interface polymorphism, weighted selection, atomic metrics, circuit breaker per provider
-**Eino Capability Practiced:** `BaseChatModel` interface as the routing abstraction, `compose.NewChain` for drop-in usage
+**Companion to:** Week 8 -- Fault Tolerance
+**Go Patterns Practiced:** Circuit breakers (`sony/gobreaker`), exponential backoff (`cenkalti/backoff`), graceful degradation, error classification
+**Eino Capability Practiced:** Graph branching for fallback paths, `InvokableLambda` for error detection, callback-based circuit breaker integration
 **Build Time:** 3 hours
 
-### What to Build
+#### What to Build
 
-A `ChatModel` router that implements Eino's `BaseChatModel` interface and routes requests to different providers: round-robin, weighted random (A/B testing), latency-based, cost-based. Each decision is logged for data-driven model selection.
+Harden the Production RAG Service against failures. Wrap the embedding service, retriever, and ChatModel in circuit breakers. When the vector store is down, fall back to keyword search. When the LLM is rate-limited, retry with backoff. When everything fails, return a helpful error with the most recent cached answer.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel` interface (the router implements this)
-- `github.com/cloudwego/eino/schema` -- `Message`, `StreamReader`, `ResponseMeta`
-- `github.com/cloudwego/eino/compose` -- `NewChain`, `AppendChatModel` (router is drop-in)
-- `github.com/cloudwego/eino/callbacks` -- `NewHandlerBuilder` for per-model metrics
-- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel` (gpt-4o, gpt-4o-mini)
-- `github.com/cloudwego/eino-ext/components/model/ollama` -- `NewChatModel` (local model)
-
-### Go Patterns Practiced
-
-- **Interface-based polymorphism:** The router IS a `BaseChatModel`. Consumers never know.
-- **Weighted random selection:** A/B testing with configurable traffic splits.
-- **Latency-based routing with EWMA:** Track p50 per provider, route to fastest.
-- **Atomic metrics:** `sync/atomic` for counters, `sync.RWMutex` for histograms.
-- **Circuit breaker per provider:** Traffic shifts automatically on failure.
-
-### Learning Checkpoints
-
-- [ ] Can you implement `Generate` and `Stream` on a struct to satisfy `BaseChatModel`?
-- [ ] Can you explain why the Chain does not know it is using a router?
-- [ ] Can you describe how weighted random selection works with cumulative weights?
-- [ ] Can you explain how a circuit breaker per provider enables automatic failover?
-
-### Stretch Goals
-
-- Run 100 queries and verify traffic distribution matches configured weights.
-- Compare latency-based vs round-robin routing over 100 requests.
-- Add a quality evaluation step to quantify the cost-vs-quality trade-off.
-
-### What to Measure
-
-- **Traffic distribution accuracy:** Chi-squared test against expected weights.
-- **Latency per provider:** p50, p95.
-- **Routing overhead:** Should be <1ms.
-- **Failover behavior:** Does traffic redistribute when a provider's circuit opens?
-
-### Gotchas and Honest Assessment
-
-- **Response quality varies by model.** Cheaper models produce different answers. Quantify this.
-- **Streaming routing is tricky.** Must decide provider before stream starts. Cannot re-route mid-stream.
-- **EWMA tuning is required.** Too aggressive oscillates, too conservative does not adapt.
-
----
-
-## Prototype 8: Observable Agent Pipeline
-
-**Companion to:** Week 7 -- Observability
-**Go Patterns Practiced:** OpenTelemetry tracing, `context.Context` as trace carrier, structured logging
-**Eino Capability Practiced:** `callbacks.Handler`, `RunInfo`, `model.CallbackInput/Output`, Langfuse integration
-**Build Time:** 3-4 hours
-
-### What to Build
-
-A multi-step agent pipeline fully instrumented with OpenTelemetry tracing via Eino's Callback system. Each stage emits spans with attributes (model name, token count, tool name, latency). Includes Jaeger for visualization.
-
-### Eino APIs Used
-
-- `github.com/cloudwego/eino/callbacks` -- `Handler`, `NewHandlerBuilder`, `RunInfo`, `AppendGlobalHandlers`
-- `github.com/cloudwego/eino/compose` -- `WithCallbacks`, `DesignateNode`, `NewGraph`, `AddChatModelNode`, `AddToolsNode`
-- `github.com/cloudwego/eino/components/model` -- `CallbackInput`, `CallbackOutput`
-- `github.com/cloudwego/eino/flow/react` -- `react.NewAgent`, `WithComposeOptions`
+- `github.com/cloudwego/eino/compose` -- `NewGraph`, `NewGraphBranch`, `AddChatModelNode`, `AddRetrieverNode`, `AddLambdaNode`, `InvokableLambda`, `Compile`
+- `github.com/cloudwego/eino/callbacks` -- `NewHandlerBuilder`, `OnErrorFn` for circuit breaker integration
+- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`
+- `github.com/cloudwego/eino/components/retriever` -- `Retriever`
+- `github.com/cloudwego/eino/schema` -- `Document`, `Message`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **OpenTelemetry trace propagation:** Each `OnStart` creates a child span, `OnEnd` finishes it.
-- **context.Context as trace carrier:** Eino callbacks receive and return context carrying OTel span context.
-- **Structured logging correlated with traces:** `slog` with trace ID injection.
-- **Metrics from traces:** Token usage, latency histograms from span attributes.
-- **Component-level instrumentation:** Different handlers for ChatModel vs Tool vs Graph.
+- **Circuit breaker pattern:** `sony/gobreaker` wrapping each external dependency. States: Closed (healthy) -> Open (failing, fast-fail) -> Half-Open (testing recovery).
+- **Exponential backoff with context:** `cenkalti/backoff/v4` inside the circuit breaker. `backoff.Permanent(err)` for non-retryable errors.
+- **Graceful degradation chain:** Full RAG -> keyword search fallback -> LLM-only (no context) -> cached response -> error message.
+- **Error classification:** Using `errors.As()` and sentinel errors to distinguish retryable (HTTP 429, 503) from permanent (400, 401) failures.
+- **Health check goroutine:** Background goroutine probes dependencies every 30 seconds and pre-trips circuit breakers.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain how `context.Context` carries OpenTelemetry span context?
-- [ ] Can you create a callback handler that measures latency using `OnStart`/`OnEnd`?
-- [ ] Can you describe the three injection levels (global, graph, node)?
-- [ ] Can you read a Jaeger trace and understand the parent-child span relationships?
+- [ ] Can you draw the circuit breaker state machine (Closed -> Open -> Half-Open)?
+- [ ] Can you explain why `backoff.Permanent(err)` stops retrying immediately?
+- [ ] Can you trace the degradation path when the vector store goes down?
+- [ ] Can you explain how the health check goroutine pre-trips circuit breakers before user requests fail?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Add token counting from `model.CallbackOutput.TokenUsage`.
-- Measure callback overhead (should be <2ms per node).
-- Connect to Langfuse instead of Jaeger for LLM-specific observability.
+- Use Docker Compose to start/stop the vector store mid-request and observe circuit breaker behavior.
+- Measure happy-path overhead of resilience wrapping (should be <1ms).
+- Add a `/health` endpoint that reports circuit breaker states as JSON.
 
-### What to Measure
+#### Repository Structure
 
-- **Trace completeness:** Do all steps appear as spans?
-- **Callback overhead:** Latency with vs without callbacks.
-- **Token usage tracking accuracy:** OTel metrics vs API usage headers.
-- **Log-trace correlation:** Can you find trace ID in logs and jump to Jaeger?
+```
+production-rag-service/           # Same repo as Week 7, extended
+  cmd/server/main.go              # Updated: health check goroutine
+  internal/
+    pipeline/rag.go               # Updated: resilience wrapping
+    pipeline/fallback.go          # New: fallback paths
+    pipeline/callbacks.go         # Updated: circuit breaker metrics
+    resilience/breaker.go         # New: circuit breaker wrappers
+    resilience/retry.go           # New: retry with backoff
+    resilience/health.go          # New: background health checker
+    retrieval/store.go
+    retrieval/keyword.go          # New: keyword search fallback
+    handlers/ask.go               # Updated: returns degradation level
+    handlers/health.go            # New: /health endpoint
+  go.mod
+  README.md
+```
 
-### Gotchas and Honest Assessment
+#### What to Measure
 
-- **Jaeger is infrastructure.** Self-hosting trace backends is operational overhead.
-- **Eino's callback system is manual.** No "auto-instrument everything" mode. More control, more setup.
-- **Token counting from callbacks may not match billing.** Use `ResponseMeta.TokenUsage`.
+- **Degradation latency:** Time from failure detection to fallback response.
+- **Circuit breaker state transitions:** Log timeline of state changes.
+- **Recovery time:** How quickly the system returns to full RAG after a dependency recovers.
+- **Happy-path overhead:** Latency difference with and without resilience wrappers.
+
+#### Gotchas and Honest Assessment
+
+- Circuit breakers add real complexity. For prototypes, they are overkill. This is teaching production patterns.
+- The fallback quality is always worse. Graceful degradation means "less bad," not "just as good." Be honest about this.
+- The LLM API is typically the most unreliable component, not the vector store. The prototype exercises both failure modes.
+- `sony/gobreaker` is well-maintained but there are other options (`mercari/go-circuitbreaker`). Mention alternatives.
 
 ---
 
-## Prototype 9: Human-in-the-Loop Approval Workflow
+### Week 9: Deploying to Fly.io
 
-**Companion to:** Week 11 -- Rate Limiting and Checkpointing
-**Go Patterns Practiced:** Checkpoint/resume (saga pattern), channel-based coordination, state machines, durable state
-**Eino Capability Practiced:** ADK `Interrupt`/`StatefulInterrupt`, `Runner`, `CheckPointStore`, `RegisterName`
+**Companion to:** Week 9 -- Deployment
+**Go Patterns Practiced:** Graceful shutdown, multi-stage Docker builds, health checks, `supervisor` process management
+**Eino Capability Practiced:** HTTP server deployment patterns, persistent storage for vector DB
 **Build Time:** 3-4 hours
 
-### What to Build
+#### What to Build
 
-An expense report processing agent that analyzes submissions, flags suspicious items for human approval, pauses until the human responds, then resumes. Uses Eino ADK's Interrupt/Resume with CheckPoint persistence that survives server restarts.
+Deploy the Production RAG Service to Fly.io. Multi-stage Docker build produces a stripped static binary. Qdrant runs alongside the app (same pattern as eino-docs-mcp). Add a `/health` endpoint, graceful shutdown with configurable grace period, and structured logging for production.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/adk` -- `NewChatModelAgent`, `Interrupt`, `StatefulInterrupt`, `GetResumeInfo`, `NewRunner`, `RunnerConfig`, `CheckPointStore`
-- `github.com/cloudwego/eino/adk` -- `AddSessionValue`, `GetSessionValue`
-- `github.com/cloudwego/eino/compose` -- `WithCheckPointStore`, `WithCheckPointID`
-- `github.com/cloudwego/eino/schema` -- `RegisterName[T]`
-- `github.com/cloudwego/eino/components/tool` -- `InvokableTool`
-- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
+- All APIs from Weeks 7-8 (this week is about deployment, not new Eino APIs)
+- `github.com/cloudwego/eino/callbacks` -- `AppendGlobalHandlers` for production logging callbacks
+- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel` (configured via environment variables)
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Checkpoint/resume (saga pattern):** State checkpointed before each interrupt. Crash recovery via checkpoint.
-- **Channel-based coordination:** Go channel bridges HTTP approval endpoint and waiting agent.
-- **State machine:** Expense transitions through explicit states: Submitted -> Analyzing -> Pending -> Approved/Rejected.
-- **Durable state via CheckPointStore:** File-based implementation (JSON on disk).
-- **Graceful shutdown with in-flight workflows:** Pending workflows checkpointed on shutdown.
+- **Graceful shutdown:** `signal.NotifyContext` for SIGTERM. A configurable grace period (default 20s) allows in-flight LLM calls to complete. `http.Server.Shutdown(ctx)` drains connections.
+- **Multi-stage Docker build:** Build stage with `CGO_ENABLED=0 go build` produces a static binary. Runtime stage uses `debian:12-slim` (not Alpine, which causes issues with some C dependencies).
+- **Health checks:** `/health` returns JSON with dependency statuses. Fly.io polls every 15 seconds. Failed health checks trigger automatic restarts.
+- **Environment-based configuration:** All secrets and tunables via environment variables. No config files in the image.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you implement the `CheckPointStore` interface with `Get` and `Set`?
-- [ ] Can you explain how `StatefulInterrupt` pauses agent execution?
-- [ ] Can you describe what happens if the server crashes between interrupt and resume?
-- [ ] Can you explain why `schema.RegisterName[T]` is needed for custom state types?
+- [ ] Can you explain why `CGO_ENABLED=0` matters for Docker deployment?
+- [ ] Can you describe what happens during the 20-second grace period after SIGTERM?
+- [ ] Can you explain why the `/health` endpoint checks downstream dependencies, not just "is the server running"?
+- [ ] Can you trace the deployment: `fly deploy` -> build -> push -> health check -> traffic shift?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Kill the server between interrupt and resume. Restart and verify recovery.
-- Run 5 concurrent expense reports and verify they do not interfere.
-- Implement write-rename pattern for crash-safe checkpoint writes.
+- Add a persistent volume for Qdrant storage (survives redeploys).
+- Implement blue-green deployment: new instance passes health checks before old instance receives SIGTERM.
+- Measure cold start time: from `fly deploy` to first successful `/health` response.
 
-### What to Measure
+#### Repository Structure
 
-- **Interrupt-to-resume latency:** Time from interrupt to human seeing the approval UI.
-- **Checkpoint size:** File size of serialized state.
-- **Crash recovery success rate:** After kill -9, does it resume correctly?
-- **Concurrent workflow isolation:** No interference between simultaneous workflows.
+```
+production-rag-service/           # Same repo, final arc state
+  cmd/server/main.go              # Updated: graceful shutdown, env config
+  internal/
+    pipeline/                     # Unchanged from Week 8
+    resilience/                   # Unchanged from Week 8
+    retrieval/                    # Unchanged from Week 8
+    handlers/
+      ask.go
+      health.go                   # Updated: full dependency check
+  Dockerfile                      # New: multi-stage build
+  fly.toml                        # New: Fly.io configuration
+  supervisor.sh                   # New: process supervisor for app + Qdrant
+  docker-compose.yml              # New: local development stack
+  go.mod
+  README.md
+```
 
-### Gotchas and Honest Assessment
+#### What to Measure
 
-- **File-based checkpointing is not production-grade.** Use Redis or PostgreSQL in production.
-- **Eino's ADK Interrupt/Resume is relatively new.** API may change. Document exact version.
-- **Serialization compatibility:** Changing struct between deployments breaks existing checkpoints.
+- **Cold start time:** From deploy to first healthy response.
+- **Binary size:** Static Go binary, stripped.
+- **Memory usage:** At idle, under load. Fly.io's 256MB plan should suffice for the prototype.
+- **Grace period effectiveness:** Do in-flight requests complete during shutdown?
+
+#### Gotchas and Honest Assessment
+
+- Running Qdrant in the same container as the app is not standard practice. It works for prototypes and small-scale deployments. The article should acknowledge this. (Same pattern as eino-docs-mcp, which proves it works.)
+- Fly.io free tier is generous but not unlimited. Mention the cost: a few dollars/month for a small instance.
+- The author has done this exact deployment with eino-docs-mcp. This week draws from real experience. Say so briefly: "I deployed a similar service (eino-docs-mcp) to Fly.io earlier this year. Here's what I learned."
+- This is the end of Arc 3. The Production RAG Service is deployed, observable, and fault-tolerant.
 
 ---
 
-## Prototype 10: Distributed Agent Coordinator
+## Arc 4: Multi-Agent Research Team (Weeks 10-12)
+
+A multi-agent system where a Supervisor coordinates specialized sub-agents (researcher, analyst, writer) to produce research reports. Progressively adds coordination patterns, state persistence, and full synthesis.
+
+### Week 10: Supervisor and Sub-Agents
 
 **Companion to:** Week 10 -- Multi-Agent Coordination
-**Go Patterns Practiced:** Supervisor pattern, `errgroup`, context isolation, timeout cascades, concurrent-safe shared state
-**Eino Capability Practiced:** `supervisor.New`, `ChatModelAgentConfig`, `AddSessionValue`, `DeterministicTransferTo`
-**Build Time:** 4 hours
+**Go Patterns Practiced:** Fan-out/fan-in with `errgroup`, structured concurrency, context isolation, shared state with `sync.Map`
+**Eino Capability Practiced:** ADK `NewChatModelAgent`, `SetSubAgents`, `NewRunner`, `supervisor.New`, `AddSessionValue`/`GetSessionValue`
+**Build Time:** 3-4 hours
 
-### What to Build
+#### What to Build
 
-A research assistant where a Supervisor agent coordinates three sub-agents: Web Researcher, Code Analyst, Report Writer. The Supervisor decides delegation order. Sub-agents operate with context isolation (only their task, not full history).
+A research assistant where a Supervisor agent coordinates three specialist sub-agents: a Researcher (searches the web), an Analyst (processes and structures findings), and a Writer (produces a formatted report). The Supervisor decides delegation order based on the user's query. Sub-agents share findings via session values.
 
-### Eino APIs Used
+#### Eino APIs Used
 
-- `github.com/cloudwego/eino/adk` -- `NewChatModelAgent`, `ChatModelAgentConfig`, `SetSubAgents`, `NewRunner`, `RunnerConfig`, `AddSessionValue`, `GetSessionValue`, `GetSessionValues`
-- `github.com/cloudwego/eino/adk/prebuilt/supervisor` -- `supervisor.New`, `supervisor.Config`, `WithDeterministicTransferTo`
-- `github.com/cloudwego/eino/components/tool` -- `InvokableTool`
-- `github.com/cloudwego/eino/components/model` -- `BaseChatModel`
-- `github.com/cloudwego/eino/schema` -- `Message`, `ToolInfo`
+- `github.com/cloudwego/eino/adk` -- `NewChatModelAgent`, `ChatModelAgentConfig`, `SetSubAgents`, `NewRunner`, `RunnerConfig`, `AddSessionValue`, `GetSessionValue`
+- `github.com/cloudwego/eino/adk/prebuilt/supervisor` -- `supervisor.New`, `supervisor.Config`
+- `github.com/cloudwego/eino/components/model` -- `ToolCallingChatModel`, `WithTools`
+- `github.com/cloudwego/eino/components/tool` -- `InvokableTool`, `BaseTool`
+- `github.com/cloudwego/eino/schema` -- `Message`, `ToolInfo`, `NewParamsOneOfByParams`, `ParameterInfo`
 - `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
 
-### Go Patterns Practiced
+#### Go Patterns Practiced
 
-- **Supervisor pattern:** Coordinator delegates to workers, aggregates results. Maps to Go's `errgroup` coordination.
-- **Context isolation:** Each sub-agent gets only its task, not the full conversation. Analogous to microservice request boundaries.
-- **Session-based state sharing:** `AddSessionValue`/`GetSessionValue` = concurrent-safe KV store.
-- **Deterministic transfer:** `DeterministicTransferTo` ensures sub-agents always return to supervisor.
-- **Timeout cascade:** Supervisor has 120s budget; each sub-agent gets 30s.
+- **Fan-out/fan-in with `errgroup`:** Understanding how `errgroup.WithContext` manages concurrent goroutines. First-error cancellation stops all agents.
+- **Structured concurrency:** Each sub-agent runs in its own goroutine with its own context. The supervisor coordinates.
+- **Context isolation:** Sub-agents receive only their task, not the full conversation history. This reduces token usage and prevents cross-contamination.
+- **Session-based state sharing:** `AddSessionValue`/`GetSessionValue` provides a concurrent-safe key-value store across agents -- Go's `sync.Map` for agent state.
+- **Timeout cascade:** Supervisor has 120s budget; each sub-agent gets 30s via `context.WithTimeout`.
 
-### Learning Checkpoints
+#### Learning Checkpoints
 
-- [ ] Can you explain the Supervisor pattern and how it maps to `errgroup` coordination?
-- [ ] Can you describe what context isolation means for sub-agent input token counts?
-- [ ] Can you explain why `DeterministicTransferTo` prevents runaway delegation?
-- [ ] Can you describe the transfer flow: supervisor -> researcher -> supervisor -> analyst -> supervisor -> writer?
+- [ ] Can you explain the Supervisor pattern and why it matters for multi-agent systems?
+- [ ] Can you describe how `errgroup.WithContext` provides first-error cancellation?
+- [ ] Can you explain what context isolation means for sub-agent token consumption?
+- [ ] Can you trace the transfer flow: supervisor -> researcher -> supervisor -> analyst -> supervisor -> writer?
 
-### Stretch Goals
+#### Stretch Goals
 
-- Track token usage per agent via callbacks. How much does the supervisor consume for routing?
-- Experiment with DeepAgents instead of Supervisor for planning-based delegation.
-- Add timeout handling: what happens when a sub-agent times out?
+- Track token usage per agent via callbacks. How much does the supervisor consume for routing decisions?
+- Add a timeout handler: when a sub-agent times out, the supervisor skips it and continues with available results.
+- Run the same research query with sequential vs. parallel sub-agent execution and compare wall-clock time.
 
-### What to Measure
+#### Repository Structure
 
-- **Total coordination time:** Wall-clock from question to final report.
+```
+multi-agent-research/
+  cmd/research/main.go            # CLI entry point
+  internal/
+    agents/supervisor.go          # Supervisor agent configuration
+    agents/researcher.go          # Web research sub-agent with tools
+    agents/analyst.go             # Analysis sub-agent
+    agents/writer.go              # Report writing sub-agent
+    tools/websearch.go            # InvokableTool: simulated web search
+    tools/summarize.go            # InvokableTool: text summarization
+    runner/runner.go              # ADK Runner configuration
+  go.mod
+  README.md
+```
+
+#### What to Measure
+
+- **Total coordination time:** Wall-clock from query to final report.
 - **Per-agent execution time:** Identify the bottleneck agent.
-- **Transfer count:** More transfers = more coordination overhead.
-- **Token usage per agent:** Supervisor may consume 15-25% of total tokens for routing.
-- **Context isolation effectiveness:** Sub-agent input token count should be small.
+- **Transfer count:** Each transfer is an LLM call. More transfers = more cost.
+- **Token usage per agent:** Supervisor routing typically consumes 15-25% of total tokens.
+- **Context isolation effectiveness:** Sub-agent input token count should be much smaller than full conversation.
 
-### Gotchas and Honest Assessment
+#### Gotchas and Honest Assessment
 
-- **Multi-agent systems are expensive.** Each transfer is at minimum one LLM call for routing.
-- **The supervisor is a single point of failure.** Bad routing = failed task.
-- **Context isolation is a double-edged sword.** Sub-agents cannot see each other's work unless shared via session.
-- **The prototype tools are simplified.** Real web search needs proper API keys and error handling.
+- Multi-agent systems are expensive. Each transfer requires at least one LLM call for the supervisor's routing decision.
+- The supervisor is a single point of failure. Bad routing decisions cascade through the entire system.
+- The prototype's web search tool is simulated (returns canned results). Real web search requires API keys (SerpAPI, Tavily, etc.). Be honest about this.
+- Context isolation is a double-edged sword: sub-agents cannot see each other's work unless explicitly shared via session values.
+- For simple tasks, a single agent outperforms a multi-agent system. Complexity should match task complexity.
+
+---
+
+### Week 11: Checkpointing and Human-in-the-Loop
+
+**Companion to:** Week 11 -- Rate Limiting and Checkpointing
+**Go Patterns Practiced:** Token bucket rate limiting, `CheckPointStore` interface implementation, interrupt/resume state machine
+**Eino Capability Practiced:** `compose.WithCheckPointStore`, `compose.WithCheckPointID`, ADK `Interrupt`/`Resume`, `golang.org/x/time/rate`
+**Build Time:** 3-4 hours
+
+#### What to Build
+
+Extend the Multi-Agent Research Team with: (1) rate limiting to stay within OpenAI's RPM/TPM limits, (2) checkpoint persistence so a research session survives server crashes, (3) human-in-the-loop approval before the Writer agent produces the final report -- the system interrupts, shows the research findings, and waits for human approval.
+
+#### Eino APIs Used
+
+- `github.com/cloudwego/eino/compose` -- `WithCheckPointStore`, `WithCheckPointID`, `CheckPointStore` interface, `WithInterruptBeforeNodes`, `ExtractInterruptInfo`
+- `github.com/cloudwego/eino/adk` -- `NewChatModelAgent`, `NewRunner`
+- `github.com/cloudwego/eino/schema` -- `Message`
+- `github.com/cloudwego/eino-ext/components/model/openai` -- `NewChatModel`
+
+#### Go Patterns Practiced
+
+- **Token bucket rate limiting:** `golang.org/x/time/rate.NewLimiter(rate.Limit(10), 20)` -- 10 requests/second with burst of 20. `limiter.Wait(ctx)` blocks until permitted, respecting context cancellation.
+- **`CheckPointStore` implementation:** File-based store implementing `Get(ctx, id) ([]byte, bool, error)` and `Set(ctx, id, data) error`. JSON serialization to disk.
+- **Interrupt/resume state machine:** The graph pauses before the Writer node. An HTTP endpoint accepts approval. The graph resumes from the checkpoint.
+- **Bounded worker pools:** `errgroup.SetLimit(3)` prevents too many concurrent LLM calls.
+
+#### Learning Checkpoints
+
+- [ ] Can you implement the `CheckPointStore` interface with `Get` and `Set` methods?
+- [ ] Can you explain how `limiter.Wait(ctx)` creates natural backpressure?
+- [ ] Can you describe what happens if the server crashes between interrupt and resume?
+- [ ] Can you explain the difference between `limiter.Wait(ctx)` and `limiter.Allow()`?
+
+#### Stretch Goals
+
+- Kill the server during a research session. Restart and verify it resumes from the checkpoint.
+- Plot actual requests-per-second over time against the configured rate limit.
+- Run 5 concurrent research sessions and verify rate limiting is shared correctly.
+
+#### Repository Structure
+
+```
+multi-agent-research/             # Same repo as Week 10, extended
+  cmd/research/main.go            # Updated: HTTP server for approval endpoint
+  internal/
+    agents/                       # Updated: rate-limited LLM calls
+    tools/
+    runner/runner.go              # Updated: checkpoint configuration
+    checkpoint/store.go           # New: file-based CheckPointStore
+    ratelimit/limiter.go          # New: shared rate limiter
+    handlers/approve.go           # New: human approval HTTP endpoint
+    handlers/status.go            # New: research session status
+  go.mod
+  README.md
+```
+
+#### What to Measure
+
+- **Rate limit compliance:** Actual RPM vs. configured limit. Should never exceed by more than burst size.
+- **Checkpoint size:** File size of serialized state.
+- **Crash recovery success rate:** Kill -9 during various stages. Verify recovery.
+- **Interrupt-to-resume latency:** Time from interrupt to human seeing the approval UI.
+
+#### Gotchas and Honest Assessment
+
+- File-based checkpointing is not production-grade. Redis or PostgreSQL would be better for production. The file-based implementation teaches the pattern.
+- Rate limiting is per-process. Multiple instances need distributed rate limiting (e.g., Redis-based). Acknowledge this.
+- Eino's Interrupt/Resume API is relatively new. Document the exact version used.
+- Serialization compatibility: changing struct definitions between deployments can break existing checkpoints.
+
+---
+
+### Week 12: Synthesis and Retrospective
+
+**Companion to:** Week 12 -- System Design Synthesis
+**Go Patterns Practiced:** Full system design -- composing all 11 weeks of patterns into a coherent architecture
+**Eino Capability Practiced:** Full Eino stack: Graph + ADK + Callbacks + CheckPoint + Streaming + Tools
+**Build Time:** 3-4 hours
+
+#### What to Build
+
+The capstone: combine the Multi-Agent Research Team with streaming output, full observability, fault tolerance, and a deployed endpoint. The system accepts a research topic, coordinates agents, streams progress updates to the user in real time, supports human-in-the-loop approval, handles failures gracefully, and persists state across restarts. This is the "resume project" -- the culmination of 12 weeks.
+
+#### Eino APIs Used
+
+- All APIs from Weeks 10-11
+- `github.com/cloudwego/eino/compose` -- `NewGraph`, streaming execution, `WithCallbacks`
+- `github.com/cloudwego/eino/callbacks` -- `NewHandlerBuilder`, `AppendGlobalHandlers`
+- `github.com/cloudwego/eino/schema` -- `StreamReader`, `Pipe`
+
+#### Go Patterns Practiced
+
+- **System design synthesis:** This week is about composition, not new patterns. Every Go pattern from Weeks 1-11 appears in the final system: context propagation, interfaces, graph orchestration, streaming, callbacks, circuit breakers, graceful shutdown, errgroup coordination, rate limiting, checkpointing.
+- **Architecture documentation:** Drawing the complete system diagram showing all components and their interactions.
+- **Trade-off analysis:** Where did typed graphs help most? When was the callback overhead noticeable? What would you change?
+
+#### Learning Checkpoints
+
+- [ ] Can you draw the complete system architecture showing all components?
+- [ ] Can you trace a request from user input to final report, identifying every Go pattern used?
+- [ ] Can you explain which patterns were most valuable and which added complexity without proportional benefit?
+- [ ] Can you describe how each Eino API maps to a Go concurrency primitive?
+
+#### Stretch Goals
+
+- Deploy the full system to Fly.io.
+- Write an architecture decision record (ADR) for the three most important design choices.
+- Measure end-to-end performance: time from research topic submission to complete report.
+
+#### Repository Structure
+
+```
+multi-agent-research/             # Same repo, final arc state
+  cmd/research/main.go            # Final: full HTTP server
+  internal/
+    agents/                       # Unchanged from Week 11
+    tools/
+    runner/
+    checkpoint/
+    ratelimit/
+    pipeline/stream.go            # New: streaming progress to client
+    pipeline/observe.go           # New: full observability setup
+    resilience/                   # New: circuit breakers from Arc 3 patterns
+    handlers/
+  Dockerfile                      # New: deployment-ready
+  fly.toml                        # New: Fly.io config
+  docs/
+    architecture.md               # New: complete system diagram
+    patterns-map.md               # New: Go pattern -> Eino API -> Agent capability
+  go.mod
+  README.md
+```
+
+#### What to Measure
+
+- **End-to-end time:** From topic to complete report.
+- **Total token cost:** Sum of all agents + supervisor routing.
+- **Pattern utilization:** Which of the 12 patterns appear in the final system?
+- **Lines of code:** Total vs. pure business logic vs. infrastructure.
+
+#### Gotchas and Honest Assessment
+
+- This is the most complex prototype. It will have rough edges. That is the point -- the retrospective article discusses what worked and what did not.
+- Some patterns (circuit breakers, checkpointing) add complexity that may not be justified for this scale. Discuss honestly.
+- The 12-week journey ends with opinions backed by hands-on experience. The author is still learning, but has gone deeper than most.
+- Eino ecosystem assessment: strong typing, comprehensive ADK, ByteDance-tested. Gaps: English docs still growing, limited external adoption. Fair and honest.
 
 ---
 
 ## Cross-Cutting Concerns
 
-### Shared Infrastructure
+### Shared Infrastructure Across All Prototypes
 
-All prototypes should share:
-1. **Consistent model configuration:** `gpt-4o` primary, `gpt-4o-mini` fallback. Environment variables for API keys.
-2. **Structured logging:** `log/slog` with JSON output.
-3. **Makefile targets:** `make build`, `make test`, `make run`.
+1. **Consistent model configuration:** `gpt-4o` primary, `gpt-4o-mini` for cost-sensitive steps. `OPENAI_API_KEY` environment variable.
+2. **Structured logging:** `log/slog` with JSON output in all prototypes.
+3. **Makefile targets:** `make build`, `make test`, `make run` in every arc.
+4. **Go version:** 1.24+ (matches the eino-docs-mcp project).
 
 ### Measurement Framework
 
-1. **Latency:** `time.Now()` / `time.Since()`. Report p50, p95.
+1. **Latency:** `time.Now()` / `time.Since()`. Report p50, p95 over minimum 5 runs.
 2. **Memory:** `runtime.MemStats.Alloc` and `runtime.MemStats.TotalAlloc`.
-3. **Tokens:** Via Eino Callbacks or API response metadata.
-4. **Statistical rigor:** Minimum 5 runs. Report median and IQR.
+3. **Tokens:** Via Eino callbacks (`model.CallbackOutput.TokenUsage`) or API response metadata.
+4. **Statistical rigor:** Minimum 5 runs. Report median and IQR. No single-run claims.
 
-### Prototype Priority Order
+### Verified Eino API Reference
 
-| Priority | Prototype | Why This Order |
-|----------|-----------|----------------|
-| 1 | P1: Type-Safe Workflow (Week 3) | Simplest, establishes Eino fundamentals |
-| 2 | P2: Concurrent Doc Processor (Week 4) | Core concurrency, uses P1 patterns |
-| 3 | P3: Streaming Pipeline (Week 5) | Streaming concepts for later prototypes |
-| 4 | P4: Backpressure Batch (Week 6) | Builds on concurrency from P2 |
-| 5 | P5: Fault-Tolerant RAG (Week 7-8) | Combines retrieval + resilience |
-| 6 | P6: MCP Server Extension (Week 8-9) | Bridges existing work with Eino |
-| 7 | P7: Multi-Model Router (Week 3/8) | Interface polymorphism, A/B testing |
-| 8 | P8: Observable Pipeline (Week 7) | Adds observability to prior patterns |
-| 9 | P9: Approval Workflow (Week 11) | HITL, needs ADK familiarity |
-| 10 | P10: Agent Coordinator (Week 10) | Most complex, benefits from all prior patterns |
+All APIs listed in this document have been verified against:
+- [pkg.go.dev/github.com/cloudwego/eino@v0.3.30](https://pkg.go.dev/github.com/cloudwego/eino@v0.3.30)
+- [cloudwego.io/docs/eino/](https://www.cloudwego.io/docs/eino/)
+- [github.com/cloudwego/eino](https://github.com/cloudwego/eino)
+
+Key verified packages:
+- `github.com/cloudwego/eino/compose` -- Chain, Graph, Workflow, Lambda, Parallel, Compile, Runnable
+- `github.com/cloudwego/eino/components/model` -- BaseChatModel, ToolCallingChatModel
+- `github.com/cloudwego/eino/components/tool` -- InvokableTool, StreamableTool, BaseTool
+- `github.com/cloudwego/eino/components/retriever` -- Retriever, WithTopK, WithScoreThreshold
+- `github.com/cloudwego/eino/components/embedding` -- Embedder, EmbedStrings
+- `github.com/cloudwego/eino/components/prompt` -- ChatTemplate, FromMessages
+- `github.com/cloudwego/eino/schema` -- Message, Document, StreamReader, StreamWriter, Pipe, ToolInfo, NewParamsOneOfByParams, NewMessageJSONParser
+- `github.com/cloudwego/eino/callbacks` -- Handler, NewHandlerBuilder, RunInfo, AppendGlobalHandlers
+- `github.com/cloudwego/eino/flow/agent/react` -- NewAgent, AgentConfig
+- `github.com/cloudwego/eino/adk` -- NewChatModelAgent, NewRunner, SetSubAgents, AddSessionValue, GetSessionValue
+- `github.com/cloudwego/eino/adk/prebuilt/supervisor` -- supervisor.New, supervisor.Config
+- `github.com/cloudwego/eino-ext/components/model/openai` -- NewChatModel
+- `github.com/cloudwego/eino-ext/components/model/ollama` -- NewChatModel
 
 ---
 
-*Specifications compiled 2026-02-10. All Eino APIs verified against cloudwego.io/docs/eino/ documentation. Project context from eino-docs-mcp codebase.*
+*Specifications compiled 2026-02-12. All Eino APIs verified against cloudwego.io/docs/eino/ and pkg.go.dev documentation. Prototype arcs designed for progressive complexity: Week 1 accessible to intermediate Go developers, Week 12 challenges experienced developers.*
