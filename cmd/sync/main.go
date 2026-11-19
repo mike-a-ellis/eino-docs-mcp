@@ -33,7 +33,7 @@ var syncCmd = &cobra.Command{
 
 This command:
 1. Connects to Qdrant and verifies health
-2. Checks that every source (official docs, eino-ext READMEs) can be listed on GitHub
+2. Checks that every source (official docs, component READMEs) can be listed on GitHub
 3. Clears the existing document collection
 4. Fetches every document from every source
 5. Generates embeddings and metadata for each document

@@ -35,5 +35,5 @@ A full rebuild of the index from every source.
 _Avoid_: Reindex, refresh
 
 **Source updated date**:
-The date a source's content last changed upstream, as opposed to when it was last synced.
+The date of the latest upstream commit to a source, as of the last sync. For the component READMEs this is the latest commit to the whole eino-ext repository, not only to its READMEs.
 _Avoid_: Last modified, updated at (which means sync time)

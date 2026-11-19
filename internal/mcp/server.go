@@ -36,22 +36,22 @@ func NewServer(cfg *Config) *Server {
 	// Register tools with real handlers
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "search_docs",
-		Description: "Search Eino documentation semantically across two sources: the official Eino user manual (source \"docs\", frozen since May 2026) and the eino-ext component READMEs (source \"eino-ext\", paths start with eino-ext/). For how to use a specific component (models, tools, retrievers, callbacks), prefer the READMEs: they are more current. Returns metadata for matching documents, including the source of each. Use fetch_doc to get full content.",
+		Description: "Search Eino documentation semantically across two sources: the official docs published on cloudwego.io (source \"docs\", frozen since May 2026) and the eino-ext component READMEs (source \"eino-ext\", paths start with eino-ext/). For how to use a specific component (models, tools, retrievers, callbacks), prefer the READMEs: they are more current. Returns metadata for matching documents, including the source of each. Use fetch_doc to get full content.",
 	}, makeSearchHandler(cfg.Storage, cfg.Embedder))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "fetch_doc",
-		Description: "Retrieve a specific Eino document by path, from either the official user manual or the eino-ext component READMEs (paths starting with eino-ext/). Returns full markdown content.",
+		Description: "Retrieve a specific Eino document by path, from either the official docs or the eino-ext component READMEs (paths starting with eino-ext/). Returns full markdown content.",
 	}, makeFetchHandler(cfg.Storage))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_docs",
-		Description: "List all available Eino documentation paths: official user manual pages, and eino-ext component READMEs under eino-ext/.",
+		Description: "List all available Eino documentation paths: official docs, and eino-ext component READMEs under eino-ext/.",
 	}, makeListHandler(cfg.Storage))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_index_status",
-		Description: "Get the current status of the Eino documentation index: document counts, last sync time, and per-source commit and source updated date. Top-level commit and staleness fields describe the official user manual.",
+		Description: "Get the current status of the Eino documentation index: document counts, last sync time, and per-source commit and source updated date. Top-level commit and staleness fields describe the official docs.",
 	}, makeStatusHandler(cfg.Storage, cfg.GitHub))
 
 	return &Server{

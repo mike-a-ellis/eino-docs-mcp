@@ -9,8 +9,8 @@ import (
 // MinREADMEBytes is the size below which a README is treated as a stub and skipped.
 const MinREADMEBytes = 300
 
-// defaultBranch is the branch whose tree is listed and that raw URLs point at.
-const defaultBranch = "main"
+// DefaultBranch is the branch that documents are read from.
+const DefaultBranch = "main"
 
 // TreeEntry is one file in a repository tree.
 type TreeEntry struct {
@@ -33,6 +33,9 @@ func SelectREADMEs(entries []TreeEntry, minBytes int) []string {
 
 // READMEFetcher fetches the READMEs of a whole repository. It lists them with
 // one Git Trees call instead of one Contents call per directory.
+//
+// Its LatestCommit is the repository's newest commit of any kind, because
+// GitHub cannot filter commits by filename across directories.
 type READMEFetcher struct {
 	*Fetcher
 }
@@ -44,7 +47,7 @@ func NewREADMEFetcher(client *Client, owner, repo string) *READMEFetcher {
 
 // ListDocs lists the repository's READMEs, with paths relative to the repository root.
 func (f *READMEFetcher) ListDocs(ctx context.Context) ([]string, error) {
-	tree, _, err := f.client.Git.GetTree(ctx, f.owner, f.repo, defaultBranch, true)
+	tree, _, err := f.client.Git.GetTree(ctx, f.owner, f.repo, DefaultBranch, true)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tree of %s/%s: %w", f.owner, f.repo, err)
 	}

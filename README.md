@@ -53,10 +53,10 @@ The index is built from two sources:
 
 | Source | Repository | Content | Paths |
 |--------|------------|---------|-------|
-| `docs` | `cloudwego/cloudwego.github.io` | Official Eino user manual. Upstream has not updated it since 2026-05-25. | Unprefixed, e.g. `overview/_index.md` |
+| `docs` | `cloudwego/cloudwego.github.io` | Official docs published on cloudwego.io. Upstream has not updated them since 2026-05-25. | Unprefixed, e.g. `overview/_index.md` |
 | `eino-ext` | `cloudwego/eino-ext` | Per-component usage READMEs (models, tools, retrievers, callbacks). Actively maintained. | Prefixed with `eino-ext/` |
 
-Only English `README.md` files of at least 300 bytes are indexed from `eino-ext`. Two official pages that are older copies of component READMEs (`agentic_model_openai.md`, `agentic_model_ark.md`) are skipped.
+Only English `README.md` files of at least 300 bytes are indexed from `eino-ext`. Two official documents that are older copies of component READMEs (`agentic_model_openai.md`, `agentic_model_ark.md`) are skipped.
 
 Each sync checks that both sources can be listed on GitHub before it clears the existing index.
 
@@ -323,7 +323,7 @@ Semantic search across both sources. Returns metadata for matching documents (no
 }
 ```
 
-`updated_at` is when the document was last synced. `source_updated_at` is the date of the latest upstream commit to the document's source at sync time; it is the same for every document from that source.
+`updated_at` is when the document was last synced. `source_updated_at` is the date of the latest upstream commit to the document's source at sync time; it is the same for every document from that source. For `eino-ext` that is the latest commit to the whole repository, not only to its READMEs.
 
 ### fetch_doc
 
@@ -423,8 +423,10 @@ The top-level `source_commit`, `commits_behind` and `stale_warning` describe the
 │   │   └── embedder.go      # Batch embedding generation
 │   ├── github/              # GitHub integration
 │   │   ├── client.go        # GitHub API client
-│   │   └── fetcher.go       # Documentation fetcher
+│   │   ├── fetcher.go       # Directory-based documentation fetcher
+│   │   └── readme.go        # Whole-repository README fetcher (Git Trees)
 │   ├── indexer/             # Indexing pipeline
+│   │   ├── plan.go          # Pre-sync check of every source
 │   │   └── pipeline.go      # Orchestrates fetch->chunk->embed->store
 │   ├── markdown/            # Markdown processing
 │   │   └── chunker.go       # Semantic chunking
@@ -436,6 +438,8 @@ The top-level `source_commit`, `commits_behind` and `stale_warning` describe the
 │   │   └── types.go         # Input/output types
 │   ├── metadata/            # Metadata generation
 │   │   └── generator.go     # LLM-powered summaries
+│   ├── source/              # The sources that feed the index
+│   │   └── source.go        # Official docs and component READMEs
 │   └── storage/             # Vector storage
 │       ├── models.go        # Document/chunk models
 │       └── qdrant.go        # Qdrant operations

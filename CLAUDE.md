@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Go-based MCP (Model Context Protocol) server providing semantic search over EINO framework documentation. It fetches docs from two GitHub sources (the official user manual and the eino-ext component READMEs), chunks and embeds them into a Qdrant vector database, and exposes search/retrieval tools via MCP for use by Claude Code and other AI agents.
+Go-based MCP (Model Context Protocol) server providing semantic search over EINO framework documentation. It fetches docs from two GitHub sources (the official docs and the eino-ext component READMEs), chunks and embeds them into a Qdrant vector database, and exposes search/retrieval tools via MCP for use by Claude Code and other AI agents.
 
 **Module:** `github.com/mike-a-ellis/eino-docs-mcp`
 **Go version:** 1.24

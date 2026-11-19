@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/embedding"
@@ -61,7 +62,7 @@ func makeSearchHandler(store *storage.QdrantStorage, embedder *embedding.Embedde
 		if input.Source != "" {
 			src, ok := source.ByName(input.Source)
 			if !ok {
-				return nil, SearchDocsOutput{}, fmt.Errorf("unknown source %q: use \"docs\" or \"eino-ext\"", input.Source)
+				return nil, SearchDocsOutput{}, fmt.Errorf("unknown source %q: use one of %s", input.Source, strings.Join(source.Names(), ", "))
 			}
 			repository = src.Repository()
 		}
@@ -240,7 +241,7 @@ func makeStatusHandler(
 			// Check staleness against GitHub HEAD. If the GitHub API fails,
 			// leave CommitsBehind nil (not an error for the tool).
 			if commitSHA != "" && ghClient != nil {
-				comparison, _, err := ghClient.Repositories.CompareCommits(ctx, src.Owner, src.Repo, commitSHA, "main", nil)
+				comparison, _, err := ghClient.Repositories.CompareCommits(ctx, src.Owner, src.Repo, commitSHA, ghclient.DefaultBranch, nil)
 				if err == nil && comparison != nil {
 					behind := comparison.GetAheadBy()
 					status.CommitsBehind = &behind

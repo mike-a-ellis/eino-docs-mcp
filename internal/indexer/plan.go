@@ -26,8 +26,7 @@ type SourceFetcher struct {
 
 // Plan is what a sync will index from one source.
 type Plan struct {
-	Source  source.Source
-	Fetcher Fetcher
+	SourceFetcher
 	// Commit is the source's latest commit at planning time.
 	Commit github.Commit
 	// Paths are the documents to index, relative to the source.
@@ -63,10 +62,9 @@ func PlanSync(ctx context.Context, sources []SourceFetcher) ([]Plan, error) {
 		}
 
 		plans = append(plans, Plan{
-			Source:  sf.Source,
-			Fetcher: sf.Fetcher,
-			Commit:  commit,
-			Paths:   paths,
+			SourceFetcher: sf,
+			Commit:        commit,
+			Paths:         paths,
 		})
 	}
 	return plans, nil

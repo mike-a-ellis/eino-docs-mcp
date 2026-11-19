@@ -24,7 +24,7 @@ var Docs = Source{
 	Owner:    "cloudwego",
 	Repo:     "cloudwego.github.io",
 	BasePath: "content/en/docs/eino",
-	// These two pages are older copies of component READMEs that the eino-ext
+	// These two documents are older copies of component READMEs that the eino-ext
 	// source indexes directly.
 	Exclude: []string{
 		"ecosystem_integration/chat_model/agentic_model_openai.md",
@@ -43,6 +43,15 @@ var EinoExt = Source{
 // All returns every source, official docs first.
 func All() []Source {
 	return []Source{Docs, EinoExt}
+}
+
+// Names returns the name of every source.
+func Names() []string {
+	var names []string
+	for _, s := range All() {
+		names = append(names, s.Name)
+	}
+	return names
 }
 
 // ByName finds a source by its name.

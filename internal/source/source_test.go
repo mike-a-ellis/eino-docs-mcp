@@ -22,7 +22,7 @@ func TestIndexPath(t *testing.T) {
 	}
 }
 
-func TestIncludes_OfficialDocsSkipPagesDuplicatedByREADMEs(t *testing.T) {
+func TestIncludes_OfficialDocsSkipDocumentsDuplicatedByREADMEs(t *testing.T) {
 	excluded := []string{
 		"ecosystem_integration/chat_model/agentic_model_openai.md",
 		"ecosystem_integration/chat_model/agentic_model_ark.md",
@@ -33,10 +33,10 @@ func TestIncludes_OfficialDocsSkipPagesDuplicatedByREADMEs(t *testing.T) {
 		}
 	}
 	if !Docs.Includes("ecosystem_integration/chat_model/chat_model_openai.md") {
-		t.Error("Docs.Includes() rejected a page that is not on the exclusion list")
+		t.Error("Docs.Includes() rejected a document that is not on the exclusion list")
 	}
 	if !EinoExt.Includes("components/model/agenticopenai/README.md") {
-		t.Error("EinoExt.Includes() rejected the README that replaces an excluded page")
+		t.Error("EinoExt.Includes() rejected the README that replaces an excluded document")
 	}
 }
 

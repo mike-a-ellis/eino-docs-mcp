@@ -118,7 +118,7 @@ func (f *Fetcher) FetchDoc(ctx context.Context, relativePath string) (*FetchedDo
 		"https://raw.githubusercontent.com/%s/%s/%s/%s",
 		f.owner,
 		f.repo,
-		defaultBranch,
+		DefaultBranch,
 		fullPath,
 	)
 
@@ -136,7 +136,8 @@ type Commit struct {
 	Date time.Time
 }
 
-// LatestCommit retrieves the most recent commit affecting the docs directory.
+// LatestCommit retrieves the most recent commit affecting the base path
+// (the whole repository when the base path is empty).
 func (f *Fetcher) LatestCommit(ctx context.Context) (Commit, error) {
 	commits, _, err := f.client.Repositories.ListCommits(
 		ctx,

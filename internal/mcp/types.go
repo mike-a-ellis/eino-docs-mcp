@@ -13,7 +13,7 @@ type SearchDocsInput struct {
 	// MinScore is the minimum relevance threshold (0-1, default 0.3).
 	MinScore float64 `json:"min_score,omitempty" jsonschema:"Minimum relevance score threshold (0-1, default 0.3)"`
 	// Source restricts the search to one source ("docs" or "eino-ext"). Empty searches all sources.
-	Source string `json:"source,omitempty" jsonschema:"Restrict the search to one source: docs (official Eino user manual) or eino-ext (component READMEs). Omit to search both."`
+	Source string `json:"source,omitempty" jsonschema:"Restrict the search to one source: docs (official docs from cloudwego.io) or eino-ext (component READMEs). Omit to search both."`
 }
 
 // SearchDocsOutput contains the search results.

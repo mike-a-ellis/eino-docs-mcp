@@ -58,7 +58,7 @@ func TestPlanSync_PlansEverySourceWithItsCommitAndIncludedPaths(t *testing.T) {
 	if plans[0].Source.Name != "docs" || plans[0].Commit.SHA != "98051087" || !plans[0].Commit.Date.Equal(may25) {
 		t.Errorf("docs plan = %+v", plans[0])
 	}
-	// The official page duplicated by a README is dropped from the plan.
+	// The official document duplicated by a README is dropped from the plan.
 	if want := []string{"overview/_index.md"}; !reflect.DeepEqual(plans[0].Paths, want) {
 		t.Errorf("docs plan paths = %v, want %v", plans[0].Paths, want)
 	}
