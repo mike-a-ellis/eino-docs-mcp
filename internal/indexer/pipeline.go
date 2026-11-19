@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/embedding"
-	"github.com/mike-a-ellis/eino-docs-mcp/internal/github"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/markdown"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/metadata"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/storage"
@@ -21,8 +20,19 @@ type IndexResult struct {
 	TotalChunks    int
 	SuccessfulDocs int
 	FailedDocs     []FailedDoc
+	// Sources holds the same statistics broken down by source.
+	Sources  []SourceResult
+	Duration time.Duration
+}
+
+// SourceResult contains indexing statistics for one source.
+type SourceResult struct {
+	Name           string
 	CommitSHA      string
-	Duration       time.Duration
+	TotalDocs      int
+	TotalChunks    int
+	SuccessfulDocs int
+	FailedDocs     []FailedDoc
 }
 
 // FailedDoc represents a document that failed to index.
@@ -33,7 +43,6 @@ type FailedDoc struct {
 
 // Pipeline orchestrates the full indexing process from fetching to storage.
 type Pipeline struct {
-	fetcher   *github.Fetcher
 	chunker   *markdown.Chunker
 	embedder  *embedding.Embedder
 	generator *metadata.Generator
@@ -43,7 +52,6 @@ type Pipeline struct {
 
 // NewPipeline creates a new indexing pipeline with the given components.
 func NewPipeline(
-	fetcher *github.Fetcher,
 	chunker *markdown.Chunker,
 	embedder *embedding.Embedder,
 	generator *metadata.Generator,
@@ -54,7 +62,6 @@ func NewPipeline(
 		logger = slog.Default()
 	}
 	return &Pipeline{
-		fetcher:   fetcher,
 		chunker:   chunker,
 		embedder:  embedder,
 		generator: generator,
@@ -63,41 +70,40 @@ func NewPipeline(
 	}
 }
 
-// IndexAll fetches all documents from GitHub and indexes them in Qdrant.
-// Returns detailed statistics about the indexing operation.
-func (p *Pipeline) IndexAll(ctx context.Context) (*IndexResult, error) {
+// IndexAll indexes every planned document from every source into Qdrant.
+// Documents that fail are recorded in the result and do not stop the run.
+func (p *Pipeline) IndexAll(ctx context.Context, plans []Plan) (*IndexResult, error) {
 	start := time.Now()
 	result := &IndexResult{}
 
-	// 1. Get latest commit SHA
-	commitSHA, err := p.fetcher.GetLatestCommitSHA(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("get commit SHA: %w", err)
-	}
-	result.CommitSHA = commitSHA
-	p.logger.Info("Starting indexing", "commit", commitSHA)
-
-	// 2. List all docs
-	paths, err := p.fetcher.ListDocs(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list docs: %w", err)
-	}
-	result.TotalDocs = len(paths)
-	p.logger.Info("Found documents", "count", len(paths))
-
-	// 3. Process each document
-	for _, path := range paths {
-		chunks, err := p.processDocument(ctx, path, commitSHA)
-		if err != nil {
-			p.logger.Warn("Failed to process document", "path", path, "error", err)
-			result.FailedDocs = append(result.FailedDocs, FailedDoc{
-				Path:   path,
-				Reason: err.Error(),
-			})
-			continue // Skip unparseable docs, continue with others
+	for _, plan := range plans {
+		sr := SourceResult{
+			Name:      plan.Source.Name,
+			CommitSHA: plan.Commit.SHA,
+			TotalDocs: len(plan.Paths),
 		}
-		result.SuccessfulDocs++
-		result.TotalChunks += chunks
+		p.logger.Info("Indexing source", "source", sr.Name, "commit", sr.CommitSHA, "documents", sr.TotalDocs)
+
+		for _, path := range plan.Paths {
+			chunks, err := p.processDocument(ctx, plan, path)
+			if err != nil {
+				indexPath := plan.Source.IndexPath(path)
+				p.logger.Warn("Failed to process document", "path", indexPath, "error", err)
+				sr.FailedDocs = append(sr.FailedDocs, FailedDoc{
+					Path:   indexPath,
+					Reason: err.Error(),
+				})
+				continue // Skip unparseable docs, continue with others
+			}
+			sr.SuccessfulDocs++
+			sr.TotalChunks += chunks
+		}
+
+		result.Sources = append(result.Sources, sr)
+		result.TotalDocs += sr.TotalDocs
+		result.TotalChunks += sr.TotalChunks
+		result.SuccessfulDocs += sr.SuccessfulDocs
+		result.FailedDocs = append(result.FailedDocs, sr.FailedDocs...)
 	}
 
 	result.Duration = time.Since(start)
@@ -111,14 +117,16 @@ func (p *Pipeline) IndexAll(ctx context.Context) (*IndexResult, error) {
 	return result, nil
 }
 
-// processDocument handles the full pipeline for a single document.
-// Returns the number of chunks created for the document.
-func (p *Pipeline) processDocument(ctx context.Context, path, commitSHA string) (int, error) {
+// processDocument handles the full pipeline for a single document, given its
+// path within the plan's source. Returns the number of chunks created.
+func (p *Pipeline) processDocument(ctx context.Context, plan Plan, sourcePath string) (int, error) {
 	// Fetch content
-	fetched, err := p.fetcher.FetchDoc(ctx, path)
+	fetched, err := plan.Fetcher.FetchDoc(ctx, sourcePath)
 	if err != nil {
 		return 0, fmt.Errorf("fetch: %w", err)
 	}
+	path := plan.Source.IndexPath(sourcePath)
+	repository := plan.Source.Repository()
 	p.logger.Debug("Fetched document", "path", path, "size", len(fetched.Content))
 
 	// Generate metadata (summary, entities)
@@ -152,13 +160,14 @@ func (p *Pipeline) processDocument(ctx context.Context, path, commitSHA string) 
 		ID:      docID,
 		Content: fetched.Content,
 		Metadata: storage.DocumentMetadata{
-			Path:       path,
-			URL:        fetched.URL,
-			Repository: "cloudwego/cloudwego.github.io",
-			CommitSHA:  commitSHA,
-			IndexedAt:  time.Now(),
-			Summary:    meta.Summary,
-			Entities:   meta.Entities,
+			Path:            path,
+			URL:             fetched.URL,
+			Repository:      repository,
+			CommitSHA:       plan.Commit.SHA,
+			IndexedAt:       time.Now(),
+			SourceUpdatedAt: plan.Commit.Date,
+			Summary:         meta.Summary,
+			Entities:        meta.Entities,
 		},
 	}
 
@@ -176,7 +185,7 @@ func (p *Pipeline) processDocument(ctx context.Context, path, commitSHA string) 
 			HeaderPath:  chunk.HeaderPath,
 			Content:     chunk.RawContent, // Store without header prefix in payload
 			Path:        path,
-			Repository:  "cloudwego/cloudwego.github.io",
+			Repository:  repository,
 			Embedding:   embeddings[i],
 		}
 	}

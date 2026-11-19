@@ -16,6 +16,7 @@ import (
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/indexer"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/markdown"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/metadata"
+	"github.com/mike-a-ellis/eino-docs-mcp/internal/source"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/storage"
 )
 
@@ -32,10 +33,13 @@ var syncCmd = &cobra.Command{
 
 This command:
 1. Connects to Qdrant and verifies health
-2. Clears the existing document collection
-3. Fetches all Eino User Manual documentation from GitHub
-4. Generates embeddings and metadata for each document
-5. Stores documents and chunks in Qdrant
+2. Checks that every source (official docs, eino-ext READMEs) can be listed on GitHub
+3. Clears the existing document collection
+4. Fetches every document from every source
+5. Generates embeddings and metadata for each document
+6. Stores documents and chunks in Qdrant
+
+If step 2 fails for any source, the existing index is left untouched.
 
 Environment variables:
   QDRANT_HOST    Qdrant hostname (default: localhost)
@@ -105,9 +109,20 @@ func runSync(cmd *cobra.Command, args []string) error {
 	chunker := markdown.NewChunker()
 	// Use the same OpenAI client from embeddings for metadata generation
 	generator := metadata.NewGenerator(embeddingClient.Client())
-	fetcher := ghclient.NewFetcher(ghClient, "cloudwego", "cloudwego.github.io", "content/en/docs/eino")
 
-	// 7. Clear existing collection
+	// 7. Plan the sync: every source must be readable before the index is cleared
+	fmt.Println()
+	fmt.Println("Checking sources on GitHub...")
+	plans, err := indexer.PlanSync(ctx, sourceFetchers(ghClient))
+	if err != nil {
+		return fmt.Errorf("Source check failed, index left untouched: %w", err)
+	}
+	for _, plan := range plans {
+		fmt.Printf("  %s: %d documents at %.8s (%s)\n",
+			plan.Source.Name, len(plan.Paths), plan.Commit.SHA, plan.Commit.Date.Format("2006-01-02"))
+	}
+
+	// 8. Clear existing collection
 	fmt.Println()
 	fmt.Println("Clearing existing collection...")
 	if err := store.ClearCollection(ctx); err != nil {
@@ -115,25 +130,27 @@ func runSync(cmd *cobra.Command, args []string) error {
 	}
 	fmt.Println("Collection cleared")
 
-	// 8. Initialize pipeline and run indexing
+	// 9. Initialize pipeline and run indexing
 	fmt.Println()
 	fmt.Println("Indexing documents from GitHub...")
-	pipeline := indexer.NewPipeline(fetcher, chunker, embedder, generator, store, slog.Default())
+	pipeline := indexer.NewPipeline(chunker, embedder, generator, store, slog.Default())
 
-	result, err := pipeline.IndexAll(ctx)
+	result, err := pipeline.IndexAll(ctx, plans)
 	if err != nil {
 		return fmt.Errorf("Indexing failed: %w", err)
 	}
 
-	// 9. Print results
+	// 10. Print results
 	fmt.Println()
 	fmt.Println("Sync complete!")
-	fmt.Printf("  Documents: %d/%d\n", result.SuccessfulDocs, result.TotalDocs)
-	fmt.Printf("  Chunks: %d\n", result.TotalChunks)
+	for _, sr := range result.Sources {
+		fmt.Printf("  %s: %d/%d documents, %d chunks, commit %s\n",
+			sr.Name, sr.SuccessfulDocs, sr.TotalDocs, sr.TotalChunks, sr.CommitSHA)
+	}
+	fmt.Printf("  Total: %d/%d documents, %d chunks\n", result.SuccessfulDocs, result.TotalDocs, result.TotalChunks)
 	fmt.Printf("  Duration: %s\n", result.Duration.Round(time.Second))
-	fmt.Printf("  Commit: %s\n", result.CommitSHA)
 
-	// 10. Print failed documents if any
+	// 11. Print failed documents if any
 	if len(result.FailedDocs) > 0 {
 		fmt.Println()
 		fmt.Println("Failed documents:")
@@ -146,6 +163,15 @@ func runSync(cmd *cobra.Command, args []string) error {
 	fmt.Printf("Total time: %s\n", time.Since(start).Round(time.Second))
 
 	return nil
+}
+
+// sourceFetchers pairs every source with the fetcher that reads it.
+func sourceFetchers(client *ghclient.Client) []indexer.SourceFetcher {
+	docs, ext := source.Docs, source.EinoExt
+	return []indexer.SourceFetcher{
+		{Source: docs, Fetcher: ghclient.NewFetcher(client, docs.Owner, docs.Repo, docs.BasePath)},
+		{Source: ext, Fetcher: ghclient.NewREADMEFetcher(client, ext.Owner, ext.Repo)},
+	}
 }
 
 func getEnv(key, defaultValue string) string {

@@ -34,7 +34,7 @@ Claude Code <──── MCP Protocol <──── Search/Fetch Tools <──�
 
 ### Architecture Overview
 
-1. **Sync Pipeline**: Fetches EINO docs from `cloudwego/cloudwego.github.io`, splits markdown into semantic chunks, generates embeddings via OpenAI, and stores in Qdrant
+1. **Sync Pipeline**: Fetches the official EINO docs from `cloudwego/cloudwego.github.io` and the component READMEs from `cloudwego/eino-ext`, splits markdown into semantic chunks, generates embeddings via OpenAI, and stores in Qdrant
 2. **MCP Server**: Exposes 4 tools over MCP protocol (stdio or HTTP modes)
 3. **Vector Search**: Queries use embedding similarity to find relevant documentation chunks, then returns parent document metadata
 
@@ -46,6 +46,19 @@ Claude Code <──── MCP Protocol <──── Search/Fetch Tools <──�
 | `fetch_doc` | Retrieve full markdown content by document path. |
 | `list_docs` | List all available document paths. |
 | `get_index_status` | Get index status including document counts, last sync time, and staleness indicator. |
+
+### Sources
+
+The index is built from two sources:
+
+| Source | Repository | Content | Paths |
+|--------|------------|---------|-------|
+| `docs` | `cloudwego/cloudwego.github.io` | Official Eino user manual. Upstream has not updated it since 2026-05-25. | Unprefixed, e.g. `overview/_index.md` |
+| `eino-ext` | `cloudwego/eino-ext` | Per-component usage READMEs (models, tools, retrievers, callbacks). Actively maintained. | Prefixed with `eino-ext/` |
+
+Only English `README.md` files of at least 300 bytes are indexed from `eino-ext`. Two official pages that are older copies of component READMEs (`agentic_model_openai.md`, `agentic_model_ark.md`) are skipped.
+
+Each sync checks that both sources can be listed on GitHub before it clears the existing index.
 
 ## Quick Start
 
@@ -281,7 +294,7 @@ The Dockerfile runs both Qdrant and the MCP server in a single container:
 
 ### search_docs
 
-Semantic search across Eino User Manual documentation. Returns metadata for matching documents (not full content).
+Semantic search across both sources. Returns metadata for matching documents (not full content).
 
 **Input:**
 
@@ -289,7 +302,8 @@ Semantic search across Eino User Manual documentation. Returns metadata for matc
 |-----------|------|----------|---------|-------------|
 | `query` | string | Yes | - | Semantic search query |
 | `max_results` | int | No | 5 | Maximum documents to return (1-20) |
-| `min_score` | float | No | 0.4 | Minimum relevance threshold (0-1) |
+| `min_score` | float | No | 0.3 | Minimum relevance threshold (0-1) |
+| `source` | string | No | all | Restrict to one source: `docs` or `eino-ext` |
 
 **Output:**
 
@@ -297,15 +311,19 @@ Semantic search across Eino User Manual documentation. Returns metadata for matc
 {
   "results": [
     {
-      "path": "core-modules/model/chatmodel.md",
+      "path": "eino-ext/components/model/openai/README.md",
+      "source": "eino-ext",
       "score": 0.89,
-      "summary": "ChatModel interface for conversational AI...",
+      "summary": "OpenAI ChatModel component for Eino...",
       "entities": ["NewChatModel", "Generate", "Stream"],
-      "updated_at": "2025-01-15T10:30:00Z"
+      "updated_at": "2026-11-18T10:30:00Z",
+      "source_updated_at": "2026-11-09T12:14:12Z"
     }
   ]
 }
 ```
+
+`updated_at` is when the document was last synced. `source_updated_at` is the date of the latest upstream commit to the document's source at sync time; it is the same for every document from that source.
 
 ### fetch_doc
 
@@ -324,7 +342,9 @@ Retrieve full markdown content of a specific document.
   "content": "<!-- Source: getting-started/quickstart.md -->\n\n# Quick Start...",
   "path": "getting-started/quickstart.md",
   "summary": "Getting started guide for EINO framework...",
-  "updated_at": "2025-01-15T10:30:00Z",
+  "updated_at": "2026-11-18T10:30:00Z",
+  "source": "docs",
+  "source_updated_at": "2026-05-25T06:48:01Z",
   "found": true
 }
 ```
@@ -358,17 +378,35 @@ Get comprehensive index status including staleness information.
 
 ```json
 {
-  "total_docs": 42,
-  "total_chunks": 387,
+  "total_docs": 189,
+  "total_chunks": 1450,
   "indexed_paths": ["getting-started/quickstart.md", "..."],
-  "last_sync_time": "2025-01-15T10:30:00Z",
-  "source_commit": "abc1234def5678",
+  "last_sync_time": "2026-11-18T10:30:00Z",
+  "source_commit": "98051087d0ae",
   "commits_behind": 3,
-  "stale_warning": ""
+  "stale_warning": "",
+  "sources": [
+    {
+      "name": "docs",
+      "repository": "cloudwego/cloudwego.github.io",
+      "total_docs": 100,
+      "source_commit": "98051087d0ae",
+      "source_updated_at": "2026-05-25T06:48:01Z",
+      "commits_behind": 3
+    },
+    {
+      "name": "eino-ext",
+      "repository": "cloudwego/eino-ext",
+      "total_docs": 89,
+      "source_commit": "fa3cb9b7ad6a",
+      "source_updated_at": "2026-11-09T12:14:12Z",
+      "commits_behind": 12
+    }
+  ]
 }
 ```
 
-When the index is >20 commits behind GitHub HEAD, `stale_warning` contains a message suggesting resync.
+The top-level `source_commit`, `commits_behind` and `stale_warning` describe the official docs. When they are >20 commits behind GitHub HEAD, `stale_warning` contains a message suggesting resync. `commits_behind` counts every commit to the repository, so for `eino-ext` it grows with ordinary code changes and carries no warning.
 
 ## Project Structure
 

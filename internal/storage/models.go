@@ -5,8 +5,8 @@ import "time"
 // Document represents a full markdown document stored in Qdrant.
 // Documents have no embedding vector - they exist for full-content retrieval.
 type Document struct {
-	ID       string           // UUID
-	Content  string           // Full markdown content
+	ID       string // UUID
+	Content  string // Full markdown content
 	Metadata DocumentMetadata
 }
 
@@ -17,8 +17,11 @@ type DocumentMetadata struct {
 	Repository string    // Full repo path: "cloudwego/eino"
 	CommitSHA  string    // Git commit SHA when indexed
 	IndexedAt  time.Time // When this version was indexed
-	Summary    string    // LLM-generated summary (populated in Phase 2)
-	Entities   []string  // Extracted functions/methods (populated in Phase 2)
+	// SourceUpdatedAt is when the document's source last changed upstream.
+	// Zero for documents indexed before this field existed.
+	SourceUpdatedAt time.Time
+	Summary         string   // LLM-generated summary (populated in Phase 2)
+	Entities        []string // Extracted functions/methods (populated in Phase 2)
 }
 
 // Chunk represents a document section with an embedding vector.

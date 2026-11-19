@@ -4,14 +4,33 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/embedding"
 	ghclient "github.com/mike-a-ellis/eino-docs-mcp/internal/github"
+	"github.com/mike-a-ellis/eino-docs-mcp/internal/source"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const defaultRepository = "cloudwego/cloudwego.github.io"
+// allRepositories is the storage filter value that matches every source.
+const allRepositories = ""
+
+// sourceName returns the name of the source a repository belongs to.
+func sourceName(repository string) string {
+	if s, ok := source.ByRepository(repository); ok {
+		return s.Name
+	}
+	return ""
+}
+
+// formatSourceDate renders a source updated date, or "" when it is unknown.
+func formatSourceDate(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
 
 // makeSearchHandler creates the search_docs tool handler.
 // Search flow:
@@ -37,6 +56,16 @@ func makeSearchHandler(store *storage.QdrantStorage, embedder *embedding.Embedde
 			minScore = 0.3
 		}
 
+		// Resolve the optional source filter
+		repository := allRepositories
+		if input.Source != "" {
+			src, ok := source.ByName(input.Source)
+			if !ok {
+				return nil, SearchDocsOutput{}, fmt.Errorf("unknown source %q: use \"docs\" or \"eino-ext\"", input.Source)
+			}
+			repository = src.Repository()
+		}
+
 		// Generate embedding for query
 		embeddings, err := embedder.GenerateEmbeddings(ctx, []string{input.Query})
 		if err != nil {
@@ -45,7 +74,7 @@ func makeSearchHandler(store *storage.QdrantStorage, embedder *embedding.Embedde
 		queryEmbedding := embeddings[0]
 
 		// Search chunks (request 3x to ensure enough unique documents after dedup)
-		chunks, err := store.SearchChunksWithScores(ctx, queryEmbedding, maxResults*3, defaultRepository)
+		chunks, err := store.SearchChunksWithScores(ctx, queryEmbedding, maxResults*3, repository)
 		if err != nil {
 			return nil, SearchDocsOutput{}, fmt.Errorf("search failed: %w", err)
 		}
@@ -82,11 +111,13 @@ func makeSearchHandler(store *storage.QdrantStorage, embedder *embedding.Embedde
 				entities = []string{} // Ensure non-nil for JSON marshaling
 			}
 			results = append(results, SearchResult{
-				Path:      doc.Metadata.Path,
-				Score:     docScores[docID],
-				Summary:   doc.Metadata.Summary,
-				Entities:  entities,
-				UpdatedAt: doc.Metadata.IndexedAt,
+				Path:            doc.Metadata.Path,
+				Source:          sourceName(doc.Metadata.Repository),
+				Score:           docScores[docID],
+				Summary:         doc.Metadata.Summary,
+				Entities:        entities,
+				UpdatedAt:       doc.Metadata.IndexedAt,
+				SourceUpdatedAt: formatSourceDate(doc.Metadata.SourceUpdatedAt),
 			})
 		}
 
@@ -110,7 +141,7 @@ func makeFetchHandler(store *storage.QdrantStorage) func(
 	return func(ctx context.Context, req *mcp.CallToolRequest, input FetchDocInput) (
 		*mcp.CallToolResult, FetchDocOutput, error,
 	) {
-		doc, err := store.GetDocumentByPath(ctx, input.Path, defaultRepository)
+		doc, err := store.GetDocumentByPath(ctx, input.Path, allRepositories)
 		if err != nil {
 			// Return helpful response for not found
 			if errors.Is(err, storage.ErrDocumentNotFound) {
@@ -126,11 +157,13 @@ func makeFetchHandler(store *storage.QdrantStorage) func(
 		content := fmt.Sprintf("<!-- Source: %s -->\n\n%s", doc.Metadata.Path, doc.Content)
 
 		return nil, FetchDocOutput{
-			Content:   content,
-			Path:      doc.Metadata.Path,
-			Summary:   doc.Metadata.Summary,
-			UpdatedAt: doc.Metadata.IndexedAt,
-			Found:     true,
+			Content:         content,
+			Path:            doc.Metadata.Path,
+			Summary:         doc.Metadata.Summary,
+			UpdatedAt:       doc.Metadata.IndexedAt,
+			Source:          sourceName(doc.Metadata.Repository),
+			SourceUpdatedAt: formatSourceDate(doc.Metadata.SourceUpdatedAt),
+			Found:           true,
 		}, nil
 	}
 }
@@ -143,7 +176,7 @@ func makeListHandler(store *storage.QdrantStorage) func(
 	return func(ctx context.Context, req *mcp.CallToolRequest, input ListDocsInput) (
 		*mcp.CallToolResult, ListDocsOutput, error,
 	) {
-		paths, err := store.ListDocumentPaths(ctx, defaultRepository)
+		paths, err := store.ListDocumentPaths(ctx, allRepositories)
 		if err != nil {
 			return nil, ListDocsOutput{}, fmt.Errorf("failed to list documents: %w", err)
 		}
@@ -155,9 +188,13 @@ func makeListHandler(store *storage.QdrantStorage) func(
 	}
 }
 
+// staleThreshold is how many commits behind the official docs may fall before a warning is shown.
+const staleThreshold = 20
+
 // makeStatusHandler creates the get_index_status tool handler.
-// Returns comprehensive index status including document counts, paths, last sync time,
-// source commit SHA, and staleness information (commits behind GitHub HEAD).
+// Returns index-wide document and chunk counts plus, for each source, its
+// indexed commit, source updated date, and commits behind GitHub HEAD.
+// The top-level commit and staleness fields describe the official docs.
 func makeStatusHandler(
 	store *storage.QdrantStorage,
 	ghClient *ghclient.Client,
@@ -165,74 +202,73 @@ func makeStatusHandler(
 	return func(ctx context.Context, req *mcp.CallToolRequest, input StatusInput) (
 		*mcp.CallToolResult, StatusOutput, error,
 	) {
-		// Get document paths
-		paths, err := store.ListDocumentPaths(ctx, defaultRepository)
-		if err != nil {
-			return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to list documents: %w", err)
-		}
+		out := StatusOutput{IndexedPaths: []string{}}
 
-		totalDocs := len(paths)
+		for _, src := range source.All() {
+			repository := src.Repository()
 
-		// Get commit SHA
-		commitSHA, err := store.GetCommitSHA(ctx, defaultRepository)
-		if err != nil {
-			return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to get commit SHA: %w", err)
-		}
-
-		// Get last sync time from any document (they all have same IndexedAt for a sync)
-		var lastSyncTime string
-		if totalDocs > 0 {
-			doc, err := store.GetDocumentByPath(ctx, paths[0], defaultRepository)
+			paths, err := store.ListDocumentPaths(ctx, repository)
 			if err != nil {
-				return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to get document for timestamp: %w", err)
+				return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to list documents: %w", err)
 			}
-			lastSyncTime = doc.Metadata.IndexedAt.Format("2006-01-02T15:04:05Z07:00")
+
+			commitSHA, err := store.GetCommitSHA(ctx, repository)
+			if err != nil {
+				return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to get commit SHA: %w", err)
+			}
+
+			status := SourceStatus{
+				Name:         src.Name,
+				Repository:   repository,
+				TotalDocs:    len(paths),
+				SourceCommit: commitSHA,
+			}
+
+			// Sync time and source updated date are the same for every
+			// document of a source, so read them from any one document.
+			if len(paths) > 0 {
+				doc, err := store.GetDocumentByPath(ctx, paths[0], repository)
+				if err != nil {
+					return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to get document for timestamp: %w", err)
+				}
+				status.SourceUpdatedAt = formatSourceDate(doc.Metadata.SourceUpdatedAt)
+				if out.LastSyncTime == "" {
+					out.LastSyncTime = doc.Metadata.IndexedAt.Format(time.RFC3339)
+				}
+			}
+
+			// Check staleness against GitHub HEAD. If the GitHub API fails,
+			// leave CommitsBehind nil (not an error for the tool).
+			if commitSHA != "" && ghClient != nil {
+				comparison, _, err := ghClient.Repositories.CompareCommits(ctx, src.Owner, src.Repo, commitSHA, "main", nil)
+				if err == nil && comparison != nil {
+					behind := comparison.GetAheadBy()
+					status.CommitsBehind = &behind
+				}
+			}
+
+			out.Sources = append(out.Sources, status)
+			out.TotalDocs += len(paths)
+			out.IndexedPaths = append(out.IndexedPaths, paths...)
+
+			// Top-level commit fields describe the official docs.
+			if src.Name == source.Docs.Name {
+				out.SourceCommit = status.SourceCommit
+				out.CommitsBehind = status.CommitsBehind
+				if b := status.CommitsBehind; b != nil && *b > staleThreshold {
+					out.StaleWarning = fmt.Sprintf("Index is %d commits behind GitHub HEAD. Consider resyncing.", *b)
+				}
+			}
 		}
 
-		// Get total points count from collection to calculate chunk count
+		// Total chunks = total points - parent documents
+		// (each document creates 1 parent point + N chunk points)
 		collectionInfo, err := store.GetCollectionInfo(ctx)
 		if err != nil {
 			return nil, StatusOutput{}, fmt.Errorf("qdrant_error: failed to get collection info: %w", err)
 		}
+		out.TotalChunks = int(collectionInfo.PointsCount) - out.TotalDocs
 
-		// Total chunks = total points - parent documents
-		// Each document creates 1 parent point + N chunk points
-		totalChunks := int(collectionInfo.PointsCount) - totalDocs
-
-		// Check staleness against GitHub HEAD
-		var commitsBehind *int
-		var staleWarning string
-
-		if commitSHA != "" && ghClient != nil {
-			// Compare indexed commit (base) with main branch (head)
-			comparison, _, err := ghClient.Repositories.CompareCommits(
-				ctx,
-				"cloudwego",
-				"cloudwego.github.io",
-				commitSHA,
-				"main",
-				nil,
-			)
-			if err == nil && comparison != nil {
-				behind := comparison.GetAheadBy()
-				commitsBehind = &behind
-
-				// Set warning if >20 commits behind
-				if behind > 20 {
-					staleWarning = fmt.Sprintf("Index is %d commits behind GitHub HEAD. Consider resyncing.", behind)
-				}
-			}
-			// If GitHub API fails, leave commitsBehind as nil (not an error for the tool)
-		}
-
-		return nil, StatusOutput{
-			TotalDocs:     totalDocs,
-			TotalChunks:   totalChunks,
-			IndexedPaths:  paths,
-			LastSyncTime:  lastSyncTime,
-			SourceCommit:  commitSHA,
-			CommitsBehind: commitsBehind,
-			StaleWarning:  staleWarning,
-		}, nil
+		return nil, out, nil
 	}
 }

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Go-based MCP (Model Context Protocol) server providing semantic search over EINO framework documentation. It fetches docs from GitHub, chunks and embeds them into a Qdrant vector database, and exposes search/retrieval tools via MCP for use by Claude Code and other AI agents.
+Go-based MCP (Model Context Protocol) server providing semantic search over EINO framework documentation. It fetches docs from two GitHub sources (the official user manual and the eino-ext component READMEs), chunks and embeds them into a Qdrant vector database, and exposes search/retrieval tools via MCP for use by Claude Code and other AI agents.
 
 **Module:** `github.com/mike-a-ellis/eino-docs-mcp`
 **Go version:** 1.24
@@ -46,8 +46,11 @@ fly deploy
 ## Architecture
 
 ```
-GitHub (cloudwego/cloudwego.github.io)
-    → Fetch docs from content/en/docs/eino/
+GitHub: two sources (internal/source)
+    docs      cloudwego/cloudwego.github.io, content/en/docs/eino/ (frozen upstream since 2026-05-25)
+    eino-ext  cloudwego/eino-ext, every README.md >= 300 bytes, stored under the eino-ext/ path prefix
+    → Plan: list every source and resolve its latest commit (fails before the index is cleared)
+    → Fetch docs
     → Chunk markdown at H1/H2 boundaries (goldmark parser)
     → Generate embeddings (OpenAI text-embedding-3-small, 1536-dim)
     → Generate metadata summaries (GPT-4o)
@@ -58,7 +61,7 @@ GitHub (cloudwego/cloudwego.github.io)
 ### Two binaries
 
 - **`cmd/mcp-server/main.go`** — Dual-mode MCP server. `SERVER_MODE=true` for HTTP (`/mcp` + `/health` endpoints), `false` for stdio. Both modes start an HTTP health server.
-- **`cmd/sync/main.go`** — Cobra CLI with `sync` command. Fetches all docs from GitHub, clears the Qdrant collection, and rebuilds the full index.
+- **`cmd/sync/main.go`** — Cobra CLI with `sync` command. Plans the sync across every source (`indexer.PlanSync`), then clears the Qdrant collection and rebuilds the full index. If any source cannot be listed, it aborts with the index untouched.
 
 ### Internal packages
 
@@ -66,16 +69,17 @@ GitHub (cloudwego/cloudwego.github.io)
 |---------|---------|
 | `internal/mcp/` | MCP server setup, tool registration (`server.go`), handler implementations (`handlers.go`), I/O types (`types.go`), health endpoint (`health.go`), HTTP transport (`transport.go`) |
 | `internal/storage/` | Qdrant gRPC client. Documents (full content, no embeddings) and chunks (sections with embeddings) stored in a single `documents` collection |
-| `internal/indexer/` | Pipeline orchestration: fetch → chunk → embed → generate metadata → store |
+| `internal/source/` | The sources that feed the index: name, repository, path prefix, exclusion list |
+| `internal/indexer/` | `PlanSync` (per-source commit + document list) and pipeline orchestration: fetch → chunk → embed → generate metadata → store |
 | `internal/embedding/` | OpenAI client wrapper with batch embedding (default 500/batch) and exponential backoff on 429s |
-| `internal/github/` | GitHub API client with rate limit handling. Recursively fetches `.md` files, base64-decodes content |
+| `internal/github/` | GitHub API client with rate limit handling. `Fetcher` recursively lists `.md` files under a directory; `READMEFetcher` lists a whole repository's READMEs with one Git Trees call. Both base64-decode content |
 | `internal/markdown/` | Semantic chunking at H1/H2 boundaries. Preserves header hierarchy as context prefix (e.g. `"# Title > ## Section"`) |
 | `internal/metadata/` | GPT-4o-powered summary and entity extraction. Truncates at 16k tokens |
 
 ### Search flow (in `handlers.go`)
 
 1. Embed query via OpenAI
-2. Search chunks in Qdrant (request 3x `max_results` for dedup headroom)
+2. Search chunks in Qdrant (request 3x `max_results` for dedup headroom), across all sources or the one named by the optional `source` input
 3. Filter by `min_score` (default 0.3)
 4. Deduplicate by parent document (keep highest score per doc)
 5. Fetch parent document metadata
@@ -109,6 +113,20 @@ Fly.io single-container deployment running both Qdrant and the MCP server:
 
 ## Testing
 
-- **Unit tests** (`internal/markdown/chunker_test.go`): Standard Go tests, no external deps
+- **Unit tests** (`internal/markdown/chunker_test.go`, `internal/github/readme_test.go`, `internal/source/source_test.go`, `internal/indexer/plan_test.go`): Standard Go tests, no external deps
 - **Integration tests** (`internal/storage/qdrant_test.go`, `internal/indexer/pipeline_test.go`): Gated behind `//go:build integration` tag, require running Qdrant and `OPENAI_API_KEY`
 - Storage tests use `testify/assert` and `testify/require`; markdown tests use stdlib only
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues on `mike-a-ellis/eino-docs-mcp` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.

@@ -12,6 +12,8 @@ type SearchDocsInput struct {
 	MaxResults int `json:"max_results,omitempty" jsonschema:"Maximum number of documents to return (1-20, default 5)"`
 	// MinScore is the minimum relevance threshold (0-1, default 0.3).
 	MinScore float64 `json:"min_score,omitempty" jsonschema:"Minimum relevance score threshold (0-1, default 0.3)"`
+	// Source restricts the search to one source ("docs" or "eino-ext"). Empty searches all sources.
+	Source string `json:"source,omitempty" jsonschema:"Restrict the search to one source: docs (official Eino user manual) or eino-ext (component READMEs). Omit to search both."`
 }
 
 // SearchDocsOutput contains the search results.
@@ -26,6 +28,8 @@ type SearchDocsOutput struct {
 type SearchResult struct {
 	// Path is the document path (e.g., "getting-started/installation.md").
 	Path string `json:"path"`
+	// Source is the name of the source the document comes from ("docs" or "eino-ext").
+	Source string `json:"source"`
 	// Score is the similarity score (0-1).
 	Score float64 `json:"score"`
 	// Summary is the LLM-generated document summary.
@@ -34,6 +38,8 @@ type SearchResult struct {
 	Entities []string `json:"entities"`
 	// UpdatedAt is when the document was last indexed.
 	UpdatedAt time.Time `json:"updated_at"`
+	// SourceUpdatedAt is when the document's source last changed upstream (RFC3339).
+	SourceUpdatedAt string `json:"source_updated_at,omitempty"`
 }
 
 // FetchDocInput defines the input parameters for the fetch_doc tool.
@@ -53,6 +59,10 @@ type FetchDocOutput struct {
 	Summary string `json:"summary"`
 	// UpdatedAt is when the document was indexed.
 	UpdatedAt time.Time `json:"updated_at"`
+	// Source is the name of the source the document comes from ("docs" or "eino-ext").
+	Source string `json:"source,omitempty"`
+	// SourceUpdatedAt is when the document's source last changed upstream (RFC3339).
+	SourceUpdatedAt string `json:"source_updated_at,omitempty"`
 	// Found indicates whether the document exists.
 	Found bool `json:"found"`
 }
@@ -84,10 +94,28 @@ type StatusOutput struct {
 	IndexedPaths []string `json:"indexed_paths"`
 	// LastSyncTime is when the index was last updated (RFC3339)
 	LastSyncTime string `json:"last_sync_time"`
-	// SourceCommit is the GitHub commit SHA of indexed content
+	// SourceCommit is the GitHub commit SHA of the indexed official docs
 	SourceCommit string `json:"source_commit"`
-	// CommitsBehind shows how many commits the index is behind GitHub HEAD (null if check failed)
+	// CommitsBehind shows how many commits the official docs are behind GitHub HEAD (null if check failed)
 	CommitsBehind *int `json:"commits_behind"`
-	// StaleWarning is set when index is >20 commits behind
+	// StaleWarning is set when the official docs are >20 commits behind
 	StaleWarning string `json:"stale_warning,omitempty"`
+	// Sources reports the status of each source in the index
+	Sources []SourceStatus `json:"sources"`
+}
+
+// SourceStatus contains index status for one source
+type SourceStatus struct {
+	// Name is the source name ("docs" or "eino-ext")
+	Name string `json:"name"`
+	// Repository is the GitHub repository the source comes from
+	Repository string `json:"repository"`
+	// TotalDocs is the count of indexed documents from this source
+	TotalDocs int `json:"total_docs"`
+	// SourceCommit is the GitHub commit SHA of the indexed content
+	SourceCommit string `json:"source_commit"`
+	// SourceUpdatedAt is when the source last changed upstream as of the last sync (RFC3339)
+	SourceUpdatedAt string `json:"source_updated_at,omitempty"`
+	// CommitsBehind shows how many commits the repository has gained since the sync (null if check failed)
+	CommitsBehind *int `json:"commits_behind"`
 }

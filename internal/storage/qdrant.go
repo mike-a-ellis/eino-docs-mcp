@@ -202,6 +202,9 @@ func (s *QdrantStorage) UpsertDocument(ctx context.Context, doc *Document) error
 		"indexed_at": doc.Metadata.IndexedAt.Format(time.RFC3339),
 		"summary":    doc.Metadata.Summary,
 	}
+	if !doc.Metadata.SourceUpdatedAt.IsZero() {
+		payload["source_updated_at"] = doc.Metadata.SourceUpdatedAt.Format(time.RFC3339)
+	}
 
 	// Add entities as interface slice (NewValueMap will handle conversion)
 	if len(doc.Metadata.Entities) > 0 {
@@ -218,7 +221,7 @@ func (s *QdrantStorage) UpsertDocument(ctx context.Context, doc *Document) error
 	// (Qdrant requires all points to have vectors when using named vectors)
 	zeroVector := make([]float32, VectorDimension)
 	point := &qdrant.PointStruct{
-		Id:      qdrant.NewIDUUID(doc.ID),
+		Id: qdrant.NewIDUUID(doc.ID),
 		Vectors: qdrant.NewVectorsMap(map[string]*qdrant.Vector{
 			"content": qdrant.NewVector(zeroVector...),
 		}),
@@ -324,13 +327,14 @@ func (s *QdrantStorage) GetDocument(ctx context.Context, id string) (*Document, 
 		ID:      id,
 		Content: payload["content"].GetStringValue(),
 		Metadata: DocumentMetadata{
-			Path:       payload["path"].GetStringValue(),
-			URL:        payload["url"].GetStringValue(),
-			Repository: payload["repository"].GetStringValue(),
-			CommitSHA:  payload["commit_sha"].GetStringValue(),
-			IndexedAt:  indexedAt,
-			Summary:    payload["summary"].GetStringValue(),
-			Entities:   entities,
+			Path:            payload["path"].GetStringValue(),
+			URL:             payload["url"].GetStringValue(),
+			Repository:      payload["repository"].GetStringValue(),
+			CommitSHA:       payload["commit_sha"].GetStringValue(),
+			IndexedAt:       indexedAt,
+			SourceUpdatedAt: parseSourceUpdatedAt(payload),
+			Summary:         payload["summary"].GetStringValue(),
+			Entities:        entities,
 		},
 	}
 
@@ -581,13 +585,14 @@ func (s *QdrantStorage) GetDocumentByPath(ctx context.Context, path string, repo
 		ID:      point.Id.GetUuid(),
 		Content: payload["content"].GetStringValue(),
 		Metadata: DocumentMetadata{
-			Path:       payload["path"].GetStringValue(),
-			URL:        payload["url"].GetStringValue(),
-			Repository: payload["repository"].GetStringValue(),
-			CommitSHA:  payload["commit_sha"].GetStringValue(),
-			IndexedAt:  indexedAt,
-			Summary:    payload["summary"].GetStringValue(),
-			Entities:   entities,
+			Path:            payload["path"].GetStringValue(),
+			URL:             payload["url"].GetStringValue(),
+			Repository:      payload["repository"].GetStringValue(),
+			CommitSHA:       payload["commit_sha"].GetStringValue(),
+			IndexedAt:       indexedAt,
+			SourceUpdatedAt: parseSourceUpdatedAt(payload),
+			Summary:         payload["summary"].GetStringValue(),
+			Entities:        entities,
 		},
 	}
 
@@ -615,4 +620,14 @@ func (s *QdrantStorage) GetCollectionInfo(ctx context.Context) (*CollectionInfo,
 	return &CollectionInfo{
 		PointsCount: pointsCount,
 	}, nil
+}
+
+// parseSourceUpdatedAt reads the source_updated_at payload field. It returns
+// the zero time for documents indexed before the field existed.
+func parseSourceUpdatedAt(payload map[string]*qdrant.Value) time.Time {
+	t, err := time.Parse(time.RFC3339, payload["source_updated_at"].GetStringValue())
+	if err != nil {
+		return time.Time{}
+	}
+	return t
 }

@@ -6,23 +6,17 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/google/go-github/v81/github"
 )
 
-// Repository configuration constants
-const (
-	DefaultOwner    = "cloudwego"
-	DefaultRepo     = "cloudwego.github.io"
-	DefaultBasePath = "content/en/docs/eino"
-)
-
 // FetchedDoc represents a markdown document fetched from GitHub
 type FetchedDoc struct {
-	Path       string // Relative path within docs directory
-	Content    string // Full markdown content
-	SHA        string // File's Git blob SHA
-	URL        string // GitHub raw URL
+	Path    string // Relative path within docs directory
+	Content string // Full markdown content
+	SHA     string // File's Git blob SHA
+	URL     string // GitHub raw URL
 }
 
 // Fetcher handles fetching documentation from GitHub repositories
@@ -121,9 +115,10 @@ func (f *Fetcher) FetchDoc(ctx context.Context, relativePath string) (*FetchedDo
 
 	// Build GitHub raw URL
 	rawURL := fmt.Sprintf(
-		"https://raw.githubusercontent.com/%s/%s/main/%s",
+		"https://raw.githubusercontent.com/%s/%s/%s/%s",
 		f.owner,
 		f.repo,
+		defaultBranch,
 		fullPath,
 	)
 
@@ -135,8 +130,14 @@ func (f *Fetcher) FetchDoc(ctx context.Context, relativePath string) (*FetchedDo
 	}, nil
 }
 
-// GetLatestCommitSHA retrieves the SHA of the most recent commit affecting the docs directory
-func (f *Fetcher) GetLatestCommitSHA(ctx context.Context) (string, error) {
+// Commit identifies a commit and when it was made.
+type Commit struct {
+	SHA  string
+	Date time.Time
+}
+
+// LatestCommit retrieves the most recent commit affecting the docs directory.
+func (f *Fetcher) LatestCommit(ctx context.Context) (Commit, error) {
 	commits, _, err := f.client.Repositories.ListCommits(
 		ctx,
 		f.owner,
@@ -149,16 +150,19 @@ func (f *Fetcher) GetLatestCommitSHA(ctx context.Context) (string, error) {
 		},
 	)
 	if err != nil {
-		return "", fmt.Errorf("failed to get latest commit: %w", err)
+		return Commit{}, fmt.Errorf("failed to get latest commit: %w", err)
 	}
 
 	if len(commits) == 0 {
-		return "", fmt.Errorf("no commits found for path %s", f.basePath)
+		return Commit{}, fmt.Errorf("no commits found for path %q", f.basePath)
 	}
 
 	if commits[0].SHA == nil {
-		return "", fmt.Errorf("commit SHA is nil")
+		return Commit{}, fmt.Errorf("commit SHA is nil")
 	}
 
-	return *commits[0].SHA, nil
+	return Commit{
+		SHA:  commits[0].GetSHA(),
+		Date: commits[0].GetCommit().GetCommitter().GetDate().Time,
+	}, nil
 }
