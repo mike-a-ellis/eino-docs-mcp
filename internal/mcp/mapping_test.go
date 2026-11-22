@@ -46,6 +46,18 @@ func TestToSearchOutput_ShapesMatchesForTheTool(t *testing.T) {
 	}}}, out)
 }
 
+func TestToSearchOutput_SourceUpdatedDatesAreRenderedInUTC(t *testing.T) {
+	beijing := time.FixedZone("CST", 8*60*60)
+	out := toSearchOutput([]index.Match{{
+		Path:            "core_modules/chat_model.md",
+		IndexedAt:       synced,
+		SourceUpdatedAt: time.Date(2026, 5, 25, 8, 0, 0, 0, beijing),
+	}})
+
+	require.Len(t, out.Results, 1)
+	assert.Equal(t, "2026-05-25T00:00:00Z", out.Results[0].SourceUpdatedAt)
+}
+
 func TestToSearchOutput_MissingEntitiesAndDatesStayValidJSON(t *testing.T) {
 	out := toSearchOutput([]index.Match{{Path: "old.md", Source: "docs", Score: 0.5, IndexedAt: synced}})
 

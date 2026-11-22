@@ -148,16 +148,23 @@ func (e fakeEmbedder) GenerateEmbeddings(_ context.Context, texts []string) ([][
 }
 
 // fakeUpstream reports a scripted number of commits behind per repository.
+// It only knows the commits fakeStore indexes, so comparing any other commit fails.
 type fakeUpstream struct {
 	behind map[string]int
 	err    error
 }
 
-func (u fakeUpstream) CommitsBehind(_ context.Context, owner, repo, _ string) (int, error) {
+var indexedCommits = map[string]string{docsRepo: "docs-sha", extRepo: "ext-sha"}
+
+func (u fakeUpstream) CommitsBehind(_ context.Context, owner, repo, commit string) (int, error) {
 	if u.err != nil {
 		return 0, u.err
 	}
-	return u.behind[owner+"/"+repo], nil
+	repository := owner + "/" + repo
+	if commit != indexedCommits[repository] {
+		return 0, fmt.Errorf("unknown commit %q in %s", commit, repository)
+	}
+	return u.behind[repository], nil
 }
 
 func newReader(store *fakeStore) *index.Reader {
