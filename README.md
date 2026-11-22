@@ -425,14 +425,18 @@ The top-level `source_commit`, `commits_behind` and `stale_warning` describe the
 │   │   ├── client.go        # GitHub API client
 │   │   ├── fetcher.go       # Directory-based documentation fetcher
 │   │   └── readme.go        # Whole-repository README fetcher (Git Trees)
+│   ├── index/               # Reading the index
+│   │   ├── reader.go        # Search, fetch and list rules
+│   │   └── status.go        # Per-source status and staleness
 │   ├── indexer/             # Indexing pipeline
 │   │   ├── plan.go          # Pre-sync check of every source
 │   │   └── pipeline.go      # Orchestrates fetch->chunk->embed->store
 │   ├── markdown/            # Markdown processing
 │   │   └── chunker.go       # Semantic chunking
 │   ├── mcp/                 # MCP server
-│   │   ├── handlers.go      # Tool implementations
+│   │   ├── handlers.go      # One index read per tool
 │   │   ├── health.go        # Health check endpoint
+│   │   ├── mapping.go       # Shapes index results into tool output
 │   │   ├── server.go        # Server setup and tool registration
 │   │   ├── transport.go     # HTTP transport wrapper
 │   │   └── types.go         # Input/output types
@@ -473,15 +477,17 @@ go build -o eino-sync ./cmd/sync
 
 - **cmd/**: Entry points only, minimal logic
 - **internal/**: All business logic, not importable by external packages
-- **internal/mcp/**: MCP protocol handling and tool implementations
+- **internal/mcp/**: MCP protocol handling: tool registration and output shaping
+- **internal/index/**: Every rule for reading the index (search, fetch, list, status)
 - **internal/storage/**: Data layer abstraction (currently Qdrant)
 - **internal/indexer/**: Orchestrates the full indexing pipeline
 
 ### Adding New Tools
 
-1. Define input/output types in `internal/mcp/types.go`
-2. Create handler in `internal/mcp/handlers.go`
-3. Register tool in `internal/mcp/server.go`
+1. Add the read to `index.Reader` in `internal/index/`, with tests against the in-memory fakes
+2. Define input/output types in `internal/mcp/types.go`
+3. Add a mapping function in `internal/mcp/mapping.go` and a handler in `internal/mcp/handlers.go`
+4. Register tool in `internal/mcp/server.go`
 
 ## Troubleshooting
 

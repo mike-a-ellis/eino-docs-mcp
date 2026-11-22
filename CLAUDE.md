@@ -67,7 +67,8 @@ GitHub: two sources (internal/source)
 
 | Package | Purpose |
 |---------|---------|
-| `internal/mcp/` | MCP server setup, tool registration (`server.go`), handler implementations (`handlers.go`), I/O types (`types.go`), health endpoint (`health.go`), HTTP transport (`transport.go`) |
+| `internal/mcp/` | MCP server setup, tool registration (`server.go`), handlers that make one index read each (`handlers.go`), pure functions shaping index results into tool output (`mapping.go`), I/O types (`types.go`), health endpoint (`health.go`), HTTP transport (`transport.go`). Holds no index rules |
+| `internal/index/` | `index.Reader`: every rule for reading the index (`Search`, `Fetch`, `List`, `Status`). Takes its store, embedder and upstream check as interfaces (`Store`, `Embedder`, `Upstream`), so it is tested with in-memory fakes |
 | `internal/storage/` | Qdrant gRPC client. Documents (full content, no embeddings) and chunks (sections with embeddings) stored in a single `documents` collection |
 | `internal/source/` | The sources that feed the index: name, repository, path prefix, exclusion list |
 | `internal/indexer/` | `PlanSync` (per-source commit + document list) and pipeline orchestration: fetch → chunk → embed → generate metadata → store |
@@ -76,20 +77,21 @@ GitHub: two sources (internal/source)
 | `internal/markdown/` | Semantic chunking at H1/H2 boundaries. Preserves header hierarchy as context prefix (e.g. `"# Title > ## Section"`) |
 | `internal/metadata/` | GPT-4o-powered summary and entity extraction. Truncates at 16k tokens |
 
-### Search flow (in `handlers.go`)
+### Search flow (in `internal/index/reader.go`)
 
 1. Embed query via OpenAI
 2. Search chunks in Qdrant (request 3x `max_results` for dedup headroom), across all sources or the one named by the optional `source` input
 3. Filter by `min_score` (default 0.3)
 4. Deduplicate by parent document (keep highest score per doc)
 5. Fetch parent document metadata
-6. Return up to `max_results` (default 5, max 20)
+6. Return up to `max_results` (default 5, capped at 20)
 
 ### Adding a new MCP tool
 
-1. Define input/output structs in `internal/mcp/types.go`
-2. Create `makeXxxHandler()` in `internal/mcp/handlers.go`
-3. Register with `mcp.AddTool()` in `internal/mcp/server.go`
+1. Add the read as a method on `index.Reader` in `internal/index/`, test-first against the fakes in `reader_test.go`
+2. Define input/output structs in `internal/mcp/types.go`
+3. Add a `toXxxOutput()` mapping function in `internal/mcp/mapping.go` (with a test) and a `makeXxxHandler()` in `internal/mcp/handlers.go` that calls the Reader and the mapping, nothing else
+4. Register with `mcp.AddTool()` in `internal/mcp/server.go`
 
 ## Environment Variables
 
@@ -113,9 +115,9 @@ Fly.io single-container deployment running both Qdrant and the MCP server:
 
 ## Testing
 
-- **Unit tests** (`internal/markdown/chunker_test.go`, `internal/github/readme_test.go`, `internal/source/source_test.go`, `internal/indexer/plan_test.go`): Standard Go tests, no external deps
+- **Unit tests** (`internal/markdown/chunker_test.go`, `internal/github/readme_test.go`, `internal/source/source_test.go`, `internal/indexer/plan_test.go`, `internal/index/reader_test.go`, `internal/mcp/mapping_test.go`): Standard Go tests, no external deps
 - **Integration tests** (`internal/storage/qdrant_test.go`, `internal/indexer/pipeline_test.go`): Gated behind `//go:build integration` tag, require running Qdrant and `OPENAI_API_KEY`
-- Storage tests use `testify/assert` and `testify/require`; markdown tests use stdlib only
+- Storage, index and mcp tests use `testify/assert` and `testify/require`; markdown tests use stdlib only
 
 ## Agent skills
 
