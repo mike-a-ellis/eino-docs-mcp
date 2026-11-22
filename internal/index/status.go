@@ -45,7 +45,7 @@ type Status struct {
 // Status reports what the index holds and how far each source has fallen
 // behind its repository.
 func (r *Reader) Status(ctx context.Context) (Status, error) {
-	status := Status{Paths: []string{}}
+	var status Status
 
 	for _, src := range source.All() {
 		repository := src.Repository()

@@ -97,7 +97,7 @@ func toStatusOutput(status index.Status, err error) (StatusOutput, error) {
 	if !status.LastSync.IsZero() {
 		out.LastSyncTime = status.LastSync.Format(time.RFC3339)
 	}
-	if status.Stale && out.CommitsBehind != nil {
+	if status.Stale && out.CommitsBehind != nil { // guard keeps a malformed Status from panicking
 		out.StaleWarning = fmt.Sprintf("Index is %d commits behind GitHub HEAD. Consider resyncing.", *out.CommitsBehind)
 	}
 	for _, s := range status.Sources {

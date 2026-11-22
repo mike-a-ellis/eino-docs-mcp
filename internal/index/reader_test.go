@@ -202,7 +202,7 @@ func TestSearch_ResultsCarryTheirSourceAndDates(t *testing.T) {
 	assert.Equal(t, nov9, matches[1].SourceUpdatedAt)
 }
 
-// addMany indexes n official docs, each with a single chunk, scored from 0.90
+// addMany indexes n documents from the official docs, each with a single chunk, scored from 0.90
 // downwards in steps of 0.01.
 func addMany(store *fakeStore, n int) {
 	for i := 0; i < n; i++ {
@@ -358,7 +358,8 @@ func TestList_ReturnsPathsFromEverySource(t *testing.T) {
 
 func commits(n int) *int { return &n }
 
-// indexedStore holds two official docs (three chunks) and one README (two chunks).
+// indexedStore holds two documents from the official docs (three chunks) and one
+// component README (two chunks).
 func indexedStore() *fakeStore {
 	store := &fakeStore{}
 	store.add(docsRepo, "core_modules/chat_model.md", 0.9, 0.7)
