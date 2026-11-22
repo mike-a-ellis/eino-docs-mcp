@@ -3,25 +3,19 @@ package mcp
 import (
 	"context"
 
-	"github.com/mike-a-ellis/eino-docs-mcp/internal/embedding"
-	ghclient "github.com/mike-a-ellis/eino-docs-mcp/internal/github"
-	"github.com/mike-a-ellis/eino-docs-mcp/internal/storage"
+	"github.com/mike-a-ellis/eino-docs-mcp/internal/index"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Server wraps the MCP server with dependencies.
+// Server wraps the MCP server.
 type Server struct {
-	server   *mcp.Server
-	storage  *storage.QdrantStorage
-	embedder *embedding.Embedder
-	github   *ghclient.Client
+	server *mcp.Server
 }
 
 // Config holds server dependencies.
 type Config struct {
-	Storage  *storage.QdrantStorage
-	Embedder *embedding.Embedder
-	GitHub   *ghclient.Client
+	// Index answers every tool: all four read the index through it.
+	Index *index.Reader
 }
 
 // NewServer creates a configured MCP server with tools registered.
@@ -37,29 +31,24 @@ func NewServer(cfg *Config) *Server {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "search_docs",
 		Description: "Search Eino documentation semantically across two sources: the official docs published on cloudwego.io (source \"docs\", frozen since May 2026) and the eino-ext component READMEs (source \"eino-ext\", paths start with eino-ext/). For how to use a specific component (models, tools, retrievers, callbacks), prefer the READMEs: they are more current. Returns metadata for matching documents, including the source of each. Use fetch_doc to get full content.",
-	}, makeSearchHandler(cfg.Storage, cfg.Embedder))
+	}, makeSearchHandler(cfg.Index))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "fetch_doc",
 		Description: "Retrieve a specific Eino document by path, from either the official docs or the eino-ext component READMEs (paths starting with eino-ext/). Returns full markdown content.",
-	}, makeFetchHandler(cfg.Storage))
+	}, makeFetchHandler(cfg.Index))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_docs",
 		Description: "List all available Eino documentation paths: official docs, and eino-ext component READMEs under eino-ext/.",
-	}, makeListHandler(cfg.Storage))
+	}, makeListHandler(cfg.Index))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_index_status",
 		Description: "Get the current status of the Eino documentation index: document counts, last sync time, and per-source commit and source updated date. Top-level commit and staleness fields describe the official docs.",
-	}, makeStatusHandler(cfg.Storage, cfg.GitHub))
+	}, makeStatusHandler(cfg.Index))
 
-	return &Server{
-		server:   server,
-		storage:  cfg.Storage,
-		embedder: cfg.Embedder,
-		github:   cfg.GitHub,
-	}
+	return &Server{server: server}
 }
 
 // Run starts the server with stdio transport (blocks until client disconnects).

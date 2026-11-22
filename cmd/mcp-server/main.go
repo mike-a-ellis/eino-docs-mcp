@@ -14,6 +14,7 @@ import (
 
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/embedding"
 	ghclient "github.com/mike-a-ellis/eino-docs-mcp/internal/github"
+	"github.com/mike-a-ellis/eino-docs-mcp/internal/index"
 	mcpserver "github.com/mike-a-ellis/eino-docs-mcp/internal/mcp"
 	"github.com/mike-a-ellis/eino-docs-mcp/internal/storage"
 )
@@ -58,11 +59,9 @@ func main() {
 		log.Fatalf("failed to create GitHub client: %v", err)
 	}
 
-	// Create MCP server
+	// Create MCP server: every tool reads the index through one Reader
 	server := mcpserver.NewServer(&mcpserver.Config{
-		Storage:  store,
-		Embedder: embedder,
-		GitHub:   ghClient,
+		Index: index.NewReader(store, embedder, ghClient),
 	})
 
 	// Create HTTP server with multiple endpoints

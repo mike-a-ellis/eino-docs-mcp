@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"errors"
 	"os"
 
 	"github.com/gofri/go-github-ratelimit/github_ratelimit"
@@ -34,4 +35,17 @@ func NewClient(ctx context.Context) (*Client, error) {
 	}
 
 	return &Client{Client: ghClient}, nil
+}
+
+// CommitsBehind reports how many commits the repository's default branch has
+// gained since the given commit.
+func (c *Client) CommitsBehind(ctx context.Context, owner, repo, commit string) (int, error) {
+	comparison, _, err := c.Repositories.CompareCommits(ctx, owner, repo, commit, DefaultBranch, nil)
+	if err != nil {
+		return 0, err
+	}
+	if comparison == nil {
+		return 0, errors.New("github returned no comparison")
+	}
+	return comparison.GetAheadBy(), nil
 }
