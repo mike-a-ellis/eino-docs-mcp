@@ -69,6 +69,9 @@ const (
 	defaultMaxResults = 5
 	maxResultsLimit   = 20
 	defaultMinScore   = 0.3
+	// maxChunksPerSearch bounds how many chunks one search may read while
+	// looking for enough distinct documents.
+	maxChunksPerSearch = 1000
 )
 
 // Reader answers every read of the index.
@@ -113,25 +116,39 @@ func (r *Reader) Search(ctx context.Context, q Query) ([]Match, error) {
 	}
 
 	// Several chunks of one document can match, so ask for more chunks than
-	// documents wanted.
-	chunks, err := r.store.SearchChunksWithScores(ctx, embeddings[0], maxResults*3, repository)
-	if err != nil {
-		return nil, fmt.Errorf("search failed: %w", err)
-	}
-
-	// Keep each document's best chunk score, in the order documents first appear.
+	// documents wanted, and ask again with a larger limit while the chunks
+	// returned all belong to too few documents.
 	bestScore := make(map[string]float64)
 	var docIDs []string
-	for _, chunk := range chunks {
-		if chunk.Score < minScore {
-			continue
+	for limit := maxResults * 3; ; limit = min(limit*4, maxChunksPerSearch) {
+		chunks, err := r.store.SearchChunksWithScores(ctx, embeddings[0], limit, repository)
+		if err != nil {
+			return nil, fmt.Errorf("search failed: %w", err)
 		}
-		best, seen := bestScore[chunk.ParentDocID]
-		if !seen {
-			docIDs = append(docIDs, chunk.ParentDocID)
+
+		// Keep each document's best chunk score, in the order documents first
+		// appear. Chunks come best first, so a re-query repeats the earlier ones.
+		bestScore = make(map[string]float64)
+		docIDs = nil
+		belowMinimum := false
+		for _, chunk := range chunks {
+			if chunk.Score < minScore {
+				belowMinimum = true
+				continue
+			}
+			best, seen := bestScore[chunk.ParentDocID]
+			if !seen {
+				docIDs = append(docIDs, chunk.ParentDocID)
+			}
+			if !seen || chunk.Score > best {
+				bestScore[chunk.ParentDocID] = chunk.Score
+			}
 		}
-		if !seen || chunk.Score > best {
-			bestScore[chunk.ParentDocID] = chunk.Score
+
+		// Stop when there are enough documents, when the rest would score
+		// too low, when the index has no more chunks, or at the chunk limit.
+		if len(docIDs) >= maxResults || belowMinimum || len(chunks) < limit || limit >= maxChunksPerSearch {
+			break
 		}
 	}
 	if len(docIDs) > maxResults {

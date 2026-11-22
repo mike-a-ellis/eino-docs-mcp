@@ -80,7 +80,7 @@ GitHub: two sources (internal/source)
 ### Search flow (in `internal/index/reader.go`)
 
 1. Embed query via OpenAI
-2. Search chunks in Qdrant (request 3x `max_results` for dedup headroom), across all sources or the one named by the optional `source` input
+2. Search chunks in Qdrant (request 3x `max_results` for dedup headroom, re-querying with a 4x larger limit, up to 1000 chunks, while too few distinct documents come back), across all sources or the one named by the optional `source` input
 3. Filter by `min_score` (default 0.3)
 4. Deduplicate by parent document (keep highest score per doc)
 5. Fetch parent document metadata

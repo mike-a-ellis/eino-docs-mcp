@@ -468,3 +468,31 @@ func TestStatus_AnEmptyIndexReportsZeroValues(t *testing.T) {
 		{Name: "eino-ext", Repository: "cloudwego/eino-ext"},
 	}, status.Sources)
 }
+
+func TestSearch_FillsTheRequestedResultsWhenOneDocumentHasManyMatchingChunks(t *testing.T) {
+	store := &fakeStore{}
+	crowded := make([]float64, 40)
+	for i := range crowded {
+		crowded[i] = 0.95 - float64(i)*0.001
+	}
+	store.add(extRepo, "eino-ext/components/model/openai/README.md", crowded...)
+	store.add(extRepo, "eino-ext/components/model/agenticopenai/README.md", 0.80)
+	store.add(extRepo, "eino-ext/libs/acl/openai/README.md", 0.78)
+	store.add(extRepo, "eino-ext/components/model/ark/README.md", 0.76)
+	store.add(extRepo, "eino-ext/components/model/claude/README.md", 0.74)
+
+	matches, err := newReader(store).Search(context.Background(), index.Query{Text: "openai", Source: "eino-ext"})
+
+	require.NoError(t, err)
+	var paths []string
+	for _, m := range matches {
+		paths = append(paths, m.Path)
+	}
+	assert.Equal(t, []string{
+		"eino-ext/components/model/openai/README.md",
+		"eino-ext/components/model/agenticopenai/README.md",
+		"eino-ext/libs/acl/openai/README.md",
+		"eino-ext/components/model/ark/README.md",
+		"eino-ext/components/model/claude/README.md",
+	}, paths)
+}
